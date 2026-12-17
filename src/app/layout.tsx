@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { AuthProvider } from "@/features/auth/AuthProvider";
+import { Providers } from "./providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Class Manager", template: "%s · Class Manager" },
-  description: "Tuition class management: students, attendance, fees and alerts.",
+  description:
+    "Tuition class management: students, attendance, fees and alerts.",
 };
 
 export const viewport: Viewport = {
@@ -14,11 +16,17 @@ export const viewport: Viewport = {
   themeColor: "#1f6f5c",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="en">
       <body>
-        <AuthProvider>{children}</AuthProvider>
+        <Providers>
+          <AuthProvider>{children}</AuthProvider>
+        </Providers>
       </body>
     </html>
   );
