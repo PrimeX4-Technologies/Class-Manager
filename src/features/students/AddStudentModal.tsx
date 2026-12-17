@@ -1,5 +1,6 @@
 "use client";
 
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -11,6 +12,7 @@ import {
   ModalFooter,
   ModalHeader,
 } from "@/components/ui/Modal";
+import { createStudent } from "@/lib/api/students";
 import { CLASS_OPTIONS, EXISTING_STUDENTS } from "@/lib/mock/forms";
 
 const PHONE = /^(?:\+94|0)7\d{8}$/;
@@ -30,6 +32,17 @@ function Flow({ onClose }: { onClose: () => void }) {
   const [otp, setOtp] = useState("");
   const [resent, setResent] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
+  const qc = useQueryClient();
+  const create = useMutation({
+    mutationFn: createStudent,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["students"] });
+      setStep("done");
+    },
+    onError: (e) =>
+      setErrors({ otp: `Could not submit (${e.message}). Please try again.` }),
+  });
+  const className = CLASS_OPTIONS.find((c) => c.value === cls)?.label ?? "";
 
   const duplicate = EXISTING_STUDENTS.some(
     (s) => s.toLowerCase() === name.trim().toLowerCase(),
@@ -54,7 +67,12 @@ function Flow({ onClose }: { onClose: () => void }) {
     if (!/^\d{6}$/.test(otp))
       return setErrors({ otp: "Enter the 6-digit code." });
     setErrors({});
-    setStep("done");
+    create.mutate({
+      name: name.trim(),
+      classId: cls,
+      guardianName: guardian.trim(),
+      guardianPhone: cleanPhone,
+    });
   }
 
   if (step === "done") {
@@ -65,7 +83,7 @@ function Flow({ onClose }: { onClose: () => void }) {
           <div className="flex flex-col items-center gap-2 py-4 text-center">
             <CheckCircle2 size={36} className="text-ok" aria-hidden />
             <p className="font-semibold">
-              {name.trim()} · {cls}
+              {name.trim()} · {className}
             </p>
             <p className="text-[13px] text-muted">
               Guardian phone verified. The student appears under Pending
@@ -126,8 +144,8 @@ function Flow({ onClose }: { onClose: () => void }) {
         </ModalBody>
         <ModalFooter>
           <Button onClick={() => setStep("details")}>Back</Button>
-          <Button type="submit" variant="primary">
-            Verify and submit
+          <Button type="submit" variant="primary" disabled={create.isPending}>
+            {create.isPending ? "Submitting…" : "Verify and submit"}
           </Button>
         </ModalFooter>
       </form>
