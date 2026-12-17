@@ -1,10 +1,13 @@
 "use client";
 
 import { Plus, UserPlus } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { RecordPaymentModal } from "@/features/payments/RecordPaymentModal";
+import { AddStudentModal } from "@/features/students/AddStudentModal";
 import { cn } from "@/lib/cn";
 import {
   ALERTS,
@@ -88,6 +91,7 @@ function Item({
 
 export function DashboardView() {
   const { session } = useAuth();
+  const [modal, setModal] = useState<"student" | "payment" | null>(null);
   // Assistants cannot approve students or view revenue (SRS §3).
   const isTeacher = session?.role === "teacher";
 
@@ -98,11 +102,11 @@ export function DashboardView() {
           {TODAY} · {SESSIONS.length} classes scheduled today
         </p>
         <div className="flex gap-2">
-          <Button>
+          <Button onClick={() => setModal("student")}>
             <UserPlus size={15} aria-hidden /> Add student
           </Button>
           {isTeacher && (
-            <Button variant="primary">
+            <Button variant="primary" onClick={() => setModal("payment")}>
               <Plus size={15} aria-hidden /> Record payment
             </Button>
           )}
@@ -212,6 +216,15 @@ export function DashboardView() {
           ))}
         </Card>
       </div>
+
+      <AddStudentModal
+        open={modal === "student"}
+        onClose={() => setModal(null)}
+      />
+      <RecordPaymentModal
+        open={modal === "payment"}
+        onClose={() => setModal(null)}
+      />
     </div>
   );
 }
