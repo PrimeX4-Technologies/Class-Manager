@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Field, Input, Select } from "@/components/ui/Field";
+import { Dropdown } from "@/components/ui/Dropdown";
+import { Field, Input } from "@/components/ui/Field";
 import { Card } from "@/components/ui/Card";
 import { useAuth, type SessionRole } from "./AuthProvider";
 
@@ -72,14 +73,15 @@ export function LoginForm() {
             />
           </Field>
           <Field label="Demo: sign in as" htmlFor="role">
-            <Select
+            <Dropdown
               id="role"
               value={role}
-              onChange={(e) => setRole(e.target.value as SessionRole)}
-            >
-              <option value="teacher">Teacher</option>
-              <option value="assistant">Assistant</option>
-            </Select>
+              onChange={(v) => setRole(v as SessionRole)}
+              options={[
+                { value: "teacher", label: "Teacher" },
+                { value: "assistant", label: "Assistant" },
+              ]}
+            />
           </Field>
           <Button type="submit" variant="primary" className="w-full min-h-11">
             Sign in

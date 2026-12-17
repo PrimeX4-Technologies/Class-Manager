@@ -1,0 +1,356 @@
+"use client";
+
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { Search, UserPlus } from "lucide-react";
+import Link from "next/link";
+import { useDeferredValue, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Dropdown } from "@/components/ui/Dropdown";
+import { inputClass } from "@/components/ui/Field";
+import { Pagination } from "@/components/ui/Pagination";
+import { useAuth } from "@/features/auth/AuthProvider";
+import { approveStudent, listStudents } from "@/lib/api/students";
+import { CLASSES } from "@/lib/classes";
+import type { Student } from "@/types";
+import { AddStudentModal } from "./AddStudentModal";
+import { AccessPill, EnrollmentPill, FeePill } from "./pills";
+
+const CLASS_FILTER = [
+  { value: "all", label: "All classes" },
+  ...CLASSES.map((c) => ({ value: c.id, label: c.name })),
+];
+const STATUS_FILTER = [
+  { value: "all", label: "All statuses" },
+  { value: "active", label: "Active" },
+  { value: "pending", label: "Pending approval" },
+  { value: "suspended", label: "Suspended" },
+];
+const SIZES = [8, 16, 32];
+
+function Kpi({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: number | undefined;
+  tone?: string;
+}) {
+  return (
+    <Card className="p-3.5">
+      <div className="text-xs font-semibold text-muted">{label}</div>
+      <div className={`mt-1 text-2xl font-bold tracking-tight ${tone ?? ""}`}>
+        {value ?? "–"}
+      </div>
+    </Card>
+  );
+}
+
+function Skeleton() {
+  return (
+    <ul aria-busy="true" aria-label="Loading students">
+      {Array.from({ length: 6 }, (_, i) => (
+        <li
+          key={i}
+          className="flex animate-pulse items-center gap-4 border-b border-line px-4 py-3.5 last:border-b-0"
+        >
+          <div className="h-8 flex-1 rounded bg-hover" />
+          <div className="hidden h-5 w-24 rounded bg-hover md:block" />
+          <div className="h-5 w-20 rounded bg-hover" />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function StudentsView() {
+  const { session } = useAuth();
+  const isTeacher = session?.role === "teacher";
+  const qc = useQueryClient();
+
+  const [q, setQ] = useState("");
+  const dq = useDeferredValue(q);
+  const [cls, setCls] = useState("all");
+  const [status, setStatus] = useState("all");
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(SIZES[0]);
+  const [adding, setAdding] = useState(false);
+
+  const query = useQuery({
+    queryKey: ["students", { q: dq, cls, status, page, size }],
+    queryFn: () =>
+      listStudents({
+        q: dq,
+        classId: cls === "all" ? "" : cls,
+        status: status === "all" ? "" : status,
+        page,
+        pageSize: size,
+      }),
+    placeholderData: keepPreviousData,
+  });
+  const approve = useMutation({
+    mutationFn: approveStudent,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["students"] }),
+  });
+
+  const data = query.data;
+  const items = data?.items ?? [];
+  const filtered = q !== "" || cls !== "all" || status !== "all";
+
+  function reset() {
+    setQ("");
+    setCls("all");
+    setStatus("all");
+    setPage(1);
+  }
+
+  const action = (s: Student) =>
+    s.enrollment === "pending" && isTeacher ? (
+      <Button
+        size="sm"
+        variant="primary"
+        disabled={approve.isPending && approve.variables === s.id}
+        onClick={() => approve.mutate(s.id)}
+      >
+        Approve
+      </Button>
+    ) : null;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[13px] text-muted">
+          Manage enrolments, student records and monthly fees.
+        </p>
+        <Button variant="primary" onClick={() => setAdding(true)}>
+          <UserPlus size={15} aria-hidden /> Add student
+        </Button>
+      </div>
+
+      <section
+        aria-label="Summary"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+      >
+        <Kpi label="Total students" value={data?.counts.total} />
+        <Kpi label="Active" value={data?.counts.active} />
+        <Kpi
+          label="Pending approval"
+          value={data?.counts.pending}
+          tone="text-warn"
+        />
+        <Kpi
+          label="Overdue fees"
+          value={data?.counts.overdue}
+          tone="text-danger"
+        />
+      </section>
+
+      <Card className="overflow-hidden">
+        <div className="grid gap-2 border-b border-line p-3 sm:grid-cols-2 lg:grid-cols-[1fr_200px_200px]">
+          <label className="relative sm:col-span-2 lg:col-span-1">
+            <span className="sr-only">Search students</span>
+            <Search
+              size={15}
+              aria-hidden
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+            />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search by name, ID or guardian phone"
+              className={`${inputClass} pl-9`}
+            />
+          </label>
+          <Dropdown
+            id="f-class"
+            aria-label="Filter by class"
+            value={cls}
+            onChange={(v) => {
+              setCls(v);
+              setPage(1);
+            }}
+            options={CLASS_FILTER}
+          />
+          <Dropdown
+            id="f-status"
+            aria-label="Filter by status"
+            value={status}
+            onChange={(v) => {
+              setStatus(v);
+              setPage(1);
+            }}
+            options={STATUS_FILTER}
+          />
+        </div>
+
+        {query.isPending ? (
+          <Skeleton />
+        ) : query.isError ? (
+          <div role="alert" className="p-8 text-center">
+            <p className="font-semibold">Could not load students.</p>
+            <p className="mt-1 text-[13px] text-muted">
+              Check your connection and try again.
+            </p>
+            <Button className="mt-3" onClick={() => query.refetch()}>
+              Retry
+            </Button>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="p-8 text-center">
+            <p className="font-semibold">
+              {filtered
+                ? "No students match these filters."
+                : "No students yet."}
+            </p>
+            <p className="mt-1 text-[13px] text-muted">
+              {filtered
+                ? "Try a different search or clear the filters."
+                : "Add your first student to get started."}
+            </p>
+            {filtered && (
+              <Button className="mt-3" onClick={reset}>
+                Clear filters
+              </Button>
+            )}
+          </div>
+        ) : (
+          <>
+            {/* Desktop and tablet: table */}
+            <table className="hidden w-full md:table">
+              <thead>
+                <tr className="border-b border-line bg-hover text-left text-xs font-semibold text-muted">
+                  {[
+                    "Student",
+                    "Guardian phone",
+                    "Class",
+                    "Enrolment",
+                    "Fees",
+                    "Access",
+                    "",
+                  ].map((h) => (
+                    <th key={h} scope="col" className="px-4 py-2 font-semibold">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody
+                className={query.isPlaceholderData ? "opacity-60" : undefined}
+              >
+                {items.map((s) => (
+                  <tr
+                    key={s.id}
+                    className="border-b border-line last:border-b-0 hover:bg-hover"
+                  >
+                    <td className="px-4 py-2.5">
+                      <Link
+                        href={`/students/${s.id}`}
+                        className="text-[13px] font-semibold hover:underline"
+                      >
+                        {s.name}
+                      </Link>
+                      <div className="text-xs text-muted">{s.id}</div>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                      {s.guardianPhone}
+                      {s.phoneVerified && (
+                        <span className="ml-1.5 text-xs font-semibold text-ok">
+                          ✓ Verified
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2.5 text-[13px]">{s.className}</td>
+                    <td className="px-4 py-2.5">
+                      <EnrollmentPill status={s.enrollment} />
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <FeePill s={s} />
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <AccessPill s={s} />
+                    </td>
+                    <td className="px-4 py-2.5 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        {action(s)}
+                        <Link
+                          href={`/students/${s.id}`}
+                          className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-muted hover:bg-hover"
+                        >
+                          View
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {/* Phone: cards */}
+            <ul
+              className={`md:hidden ${query.isPlaceholderData ? "opacity-60" : ""}`}
+            >
+              {items.map((s) => (
+                <li
+                  key={s.id}
+                  className="space-y-2 border-b border-line px-4 py-3 last:border-b-0"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <Link href={`/students/${s.id}`} className="min-w-0">
+                      <div className="break-words text-[14px] font-semibold">
+                        {s.name}
+                      </div>
+                      <div className="text-xs text-muted">
+                        {s.id} · {s.className}
+                      </div>
+                    </Link>
+                    {action(s)}
+                  </div>
+                  <div className="text-[13px] text-muted">
+                    {s.guardianPhone}
+                    {s.phoneVerified && (
+                      <span className="ml-1.5 text-xs font-semibold text-ok">
+                        ✓ Verified
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <EnrollmentPill status={s.enrollment} />
+                    <FeePill s={s} />
+                    <AccessPill s={s} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {data && items.length > 0 && (
+          <Pagination
+            page={page}
+            pageSize={size}
+            total={data.total}
+            sizes={SIZES}
+            noun="students"
+            onPage={setPage}
+            onSize={(n) => {
+              setSize(n);
+              setPage(1);
+            }}
+          />
+        )}
+      </Card>
+
+      <AddStudentModal open={adding} onClose={() => setAdding(false)} />
+    </div>
+  );
+}

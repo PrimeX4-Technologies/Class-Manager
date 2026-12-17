@@ -23,7 +23,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <div className="min-w-0 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
         <Topbar />
-        <main className="mx-auto max-w-6xl p-4 md:p-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1760px] p-4 md:p-6 2xl:px-10">
+          {children}
+        </main>
       </div>
       <BottomNav />
     </div>

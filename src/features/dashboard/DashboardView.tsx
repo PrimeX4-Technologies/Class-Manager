@@ -1,10 +1,13 @@
 "use client";
 
 import { Plus, UserPlus } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { RecordPaymentModal } from "@/features/payments/RecordPaymentModal";
+import { AddStudentModal } from "@/features/students/AddStudentModal";
 import { cn } from "@/lib/cn";
 import {
   ALERTS,
@@ -76,18 +79,19 @@ function Item({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-b-0">
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-[13px] font-semibold">{title}</div>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2.5 last:border-b-0">
+      <div className="min-w-0 flex-1 basis-40">
+        <div className="break-words text-[13px] font-semibold">{title}</div>
         <div className={cn("text-xs text-muted", detailClass)}>{detail}</div>
       </div>
-      {children}
+      <div className="ml-auto flex items-center gap-2">{children}</div>
     </div>
   );
 }
 
 export function DashboardView() {
   const { session } = useAuth();
+  const [modal, setModal] = useState<"student" | "payment" | null>(null);
   // Assistants cannot approve students or view revenue (SRS §3).
   const isTeacher = session?.role === "teacher";
 
@@ -98,11 +102,11 @@ export function DashboardView() {
           {TODAY} · {SESSIONS.length} classes scheduled today
         </p>
         <div className="flex gap-2">
-          <Button>
+          <Button onClick={() => setModal("student")}>
             <UserPlus size={15} aria-hidden /> Add student
           </Button>
           {isTeacher && (
-            <Button variant="primary">
+            <Button variant="primary" onClick={() => setModal("payment")}>
               <Plus size={15} aria-hidden /> Record payment
             </Button>
           )}
@@ -123,7 +127,7 @@ export function DashboardView() {
         )}
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
         <Card className="self-start">
           <CardHeader
             title="Today’s classes"
@@ -212,6 +216,15 @@ export function DashboardView() {
           ))}
         </Card>
       </div>
+
+      <AddStudentModal
+        open={modal === "student"}
+        onClose={() => setModal(null)}
+      />
+      <RecordPaymentModal
+        open={modal === "payment"}
+        onClose={() => setModal(null)}
+      />
     </div>
   );
 }

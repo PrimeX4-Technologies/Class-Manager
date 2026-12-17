@@ -4,7 +4,8 @@ import { Check, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Field, Select } from "@/components/ui/Field";
+import { Dropdown } from "@/components/ui/Dropdown";
+import { Field } from "@/components/ui/Field";
 import { cn } from "@/lib/cn";
 import { INITIAL_FEATURES, STAFF, initialStore } from "@/lib/permissions/data";
 import {
@@ -88,34 +89,29 @@ export function PermissionsPage() {
     <div className="space-y-4">
       <Card className="grid gap-3 p-4 sm:grid-cols-2">
         <Field label="Role" htmlFor="role">
-          <Select
+          <Dropdown
             id="role"
             value={role}
-            onChange={(e) => changeRole(e.target.value as Role)}
-          >
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABEL[r]}
-              </option>
-            ))}
-          </Select>
+            onChange={(v) => changeRole(v as Role)}
+            options={ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
+          />
         </Field>
         <Field label="User" htmlFor="user">
-          <Select
+          <Dropdown
             id="user"
             value={userId}
-            onChange={(e) => setUserId(e.target.value)}
-          >
-            <option value="all">
-              All {ROLE_LABEL[role].toLowerCase()} users (role default)
-            </option>
-            {users.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-                {u.id in store.users ? " (custom)" : ""}
-              </option>
-            ))}
-          </Select>
+            onChange={setUserId}
+            options={[
+              {
+                value: "all",
+                label: `All ${ROLE_LABEL[role].toLowerCase()} users (role default)`,
+              },
+              ...users.map((u) => ({
+                value: u.id,
+                label: u.name + (u.id in store.users ? " (custom)" : ""),
+              })),
+            ]}
+          />
         </Field>
       </Card>
 
@@ -259,22 +255,20 @@ export function PermissionsPage() {
             features
           </span>
           <div className="ml-auto flex items-center gap-1.5">
-            <label className="sr-only" htmlFor="size">
-              Rows per page
-            </label>
-            <Select
+            <Dropdown
               id="size"
-              className="min-h-9 w-auto"
-              value={size}
-              onChange={(e) => {
-                setSize(+e.target.value);
+              aria-label="Rows per page"
+              className="min-h-9 w-[4.5rem]"
+              value={String(size)}
+              onChange={(v) => {
+                setSize(+v);
                 setPage(1);
               }}
-            >
-              {PAGE_SIZES.map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </Select>
+              options={PAGE_SIZES.map((n) => ({
+                value: String(n),
+                label: String(n),
+              }))}
+            />
             <PageBtn
               label="Previous page"
               disabled={current === 1}
