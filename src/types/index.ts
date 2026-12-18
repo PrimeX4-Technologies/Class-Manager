@@ -5,7 +5,15 @@ export type FeeStatus = "paid" | "due" | "overdue" | "not_billed";
 /** Result of the access gate (SRS FR-A1). */
 export type AccessState = "open" | "grace" | "locked" | "none";
 
-export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+export const WEEKDAYS = [
+  "Mon",
+  "Tue",
+  "Wed",
+  "Thu",
+  "Fri",
+  "Sat",
+  "Sun",
+] as const;
 export type Weekday = (typeof WEEKDAYS)[number];
 
 export interface ClassItem {
@@ -69,4 +77,34 @@ export interface ApiErrorBody {
   error: string;
   reason?: string;
   grace_ends_at?: string;
+}
+
+export type AttendanceStatus = "present" | "absent" | "unmarked";
+export type AttendanceMethod = "qr" | "manual";
+
+export interface AttendanceRow {
+  studentId: string;
+  name: string;
+  status: AttendanceStatus;
+  markedAt: string | null; // ISO time
+  method: AttendanceMethod | null;
+}
+
+/** One class on one date (a "session"). The roster is the class's active students. */
+export interface AttendanceSheet {
+  classId: string;
+  className: string;
+  date: string; // YYYY-MM-DD
+  /** false when the class has no session on this weekday (still allowed, e.g. a make-up class). */
+  scheduled: boolean;
+  items: AttendanceRow[];
+  summary: { present: number; absent: number; unmarked: number; total: number };
+}
+
+export interface MarkInput {
+  classId: string;
+  date: string;
+  studentId: string;
+  status: AttendanceStatus; // "unmarked" clears a mark (undo)
+  method: AttendanceMethod;
 }

@@ -1,6 +1,11 @@
+import { isValidDate, weekdayOf } from "@/lib/dates";
 import {
   WEEKDAYS,
   type AccessState,
+  type AttendanceMethod,
+  type AttendanceSheet,
+  type AttendanceStatus,
+  type MarkInput,
   type ClassItem,
   type EnrollmentStatus,
   type FeeStatus,
@@ -320,7 +325,116 @@ function slugify(name: string) {
   return id;
 }
 
+interface Mark {
+  status: "present" | "absent";
+  markedAt: string;
+  method: AttendanceMethod;
+}
+const ag = globalThis as unknown as { __cmAttendance?: Map<string, Mark> };
+const marks = (ag.__cmAttendance ??= new Map<string, Mark>());
+const markKey = (classId: string, date: string, studentId: string) =>
+  `${classId}|${date}|${studentId}`;
+// Seed: two of today's classes are already marked (matches the dashboard).
+if (marks.size === 0) {
+  const seedMark = (
+    c: string,
+    id: string,
+    status: Mark["status"],
+    time: string,
+    method: AttendanceMethod,
+  ) =>
+    marks.set(markKey(c, "2026-12-16", id), {
+      status,
+      markedAt: `2026-12-16T${time}:00.000Z`,
+      method,
+    });
+  seedMark("grade-9-maths", "TCM-00135", "present", "09:05", "qr");
+  seedMark("grade-10-maths", "TCM-00124", "present", "10:32", "qr");
+  seedMark("grade-10-maths", "TCM-00125", "present", "10:34", "qr");
+  seedMark("grade-10-maths", "TCM-00129", "absent", "10:40", "manual");
+  seedMark("grade-10-maths", "TCM-00134", "present", "10:36", "qr");
+}
+
+function roster(classId: string) {
+  return rows
+    .filter((r) => r.classId === classId && r.enrollment === "active")
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function buildSheet(classId: string, date: string): AttendanceSheet | null {
+  const cls = classRows.find((c) => c.id === classId);
+  if (!cls) return null;
+  const items = roster(classId).map((r) => {
+    const m = marks.get(markKey(classId, date, r.id));
+    return {
+      studentId: r.id,
+      name: r.name,
+      status: (m?.status ?? "unmarked") as AttendanceStatus,
+      markedAt: m?.markedAt ?? null,
+      method: m?.method ?? null,
+    };
+  });
+  const present = items.filter((i) => i.status === "present").length;
+  const absent = items.filter((i) => i.status === "absent").length;
+  return {
+    classId,
+    className: cls.name,
+    date,
+    scheduled: cls.days.includes(weekdayOf(date)),
+    items,
+    summary: {
+      present,
+      absent,
+      unmarked: items.length - present - absent,
+      total: items.length,
+    },
+  };
+}
+
 export const db = {
+  attendanceSheet(
+    classId: string,
+    date: string,
+  ): AttendanceSheet | Invalid | null {
+    if (!isValidDate(date)) return invalid("date_invalid");
+    return buildSheet(classId, date);
+  },
+
+  // Backend note: assistants may only correct an existing mark within 24h (SRS); teachers always. Enforce server-side.
+  markAttendance(
+    input: Partial<MarkInput> | null,
+  ): AttendanceSheet | Invalid | null {
+    const { classId, date, studentId, status, method } = input ?? {};
+    if (!classId || !classRows.some((c) => c.id === classId)) return null;
+    if (!date || !isValidDate(date)) return invalid("date_invalid");
+    if (!studentId || !roster(classId).some((r) => r.id === studentId))
+      return invalid("not_in_class");
+    if (status !== "present" && status !== "absent" && status !== "unmarked")
+      return invalid("status_invalid");
+    if (method !== "qr" && method !== "manual")
+      return invalid("method_invalid");
+    const k = markKey(classId, date, studentId);
+    if (status === "unmarked") marks.delete(k);
+    else marks.set(k, { status, markedAt: new Date().toISOString(), method });
+    return buildSheet(classId, date);
+  },
+
+  /** Marks every student who has no mark yet as present. Existing marks are kept. */
+  markAllPresent(
+    classId: string,
+    date: string,
+  ): AttendanceSheet | Invalid | null {
+    if (!classRows.some((c) => c.id === classId)) return null;
+    if (!isValidDate(date)) return invalid("date_invalid");
+    const now = new Date().toISOString();
+    for (const r of roster(classId)) {
+      const k = markKey(classId, date, r.id);
+      if (!marks.has(k))
+        marks.set(k, { status: "present", markedAt: now, method: "manual" });
+    }
+    return buildSheet(classId, date);
+  },
+
   listClasses(): ClassItem[] {
     return classRows.map(classDto);
   },
