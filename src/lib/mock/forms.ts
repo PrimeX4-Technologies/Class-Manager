@@ -1,11 +1,4 @@
 // MOCK DATA for the Record payment form (Add student now uses the API). Replace with API calls.
-import { CLASSES } from "@/lib/classes";
-
-export const CLASS_OPTIONS = CLASSES.map((c) => ({
-  value: c.id,
-  label: c.name,
-}));
-
 /** Used for the non-blocking duplicate warning (FR-C3). */
 export const EXISTING_STUDENTS = [
   "Kavindu Perera",

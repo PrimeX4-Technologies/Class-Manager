@@ -13,7 +13,8 @@ import {
   ModalHeader,
 } from "@/components/ui/Modal";
 import { createStudent } from "@/lib/api/students";
-import { CLASS_OPTIONS, EXISTING_STUDENTS } from "@/lib/mock/forms";
+import { EXISTING_STUDENTS } from "@/lib/mock/forms";
+import { useClassOptions } from "@/features/classes/useClasses";
 
 const PHONE = /^(?:\+94|0)7\d{8}$/;
 
@@ -38,6 +39,7 @@ function Flow({ onClose }: { onClose: () => void }) {
   const [done, setDone] = useState(false);
 
   const qc = useQueryClient();
+  const classOptions = useClassOptions();
   const create = useMutation({
     mutationFn: createStudent,
     onSuccess: () => {
@@ -52,7 +54,7 @@ function Flow({ onClose }: { onClose: () => void }) {
     (s) => s.toLowerCase() === name.trim().toLowerCase(),
   );
   const cleanPhone = phone.replace(/[\s-]/g, "");
-  const className = CLASS_OPTIONS.find((c) => c.value === cls)?.label ?? "";
+  const className = classOptions.find((c) => c.value === cls)?.label ?? "";
 
   function changePhone(v: string) {
     setPhone(v);
@@ -151,7 +153,7 @@ function Flow({ onClose }: { onClose: () => void }) {
             id="st-class"
             value={cls}
             onChange={setCls}
-            options={CLASS_OPTIONS}
+            options={classOptions}
             placeholder="Choose a class"
             invalid={!!errors.cls}
           />

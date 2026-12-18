@@ -15,16 +15,12 @@ import { inputClass } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { approveStudent, listStudents } from "@/lib/api/students";
-import { CLASSES } from "@/lib/classes";
 import type { Student } from "@/types";
+import { useClassOptions } from "@/features/classes/useClasses";
 import { AddStudentModal } from "./AddStudentModal";
 import { StudentDetailModal } from "./StudentDetailModal";
 import { AccessPill, EnrollmentPill, FeePill } from "./pills";
 
-const CLASS_FILTER = [
-  { value: "all", label: "All classes" },
-  ...CLASSES.map((c) => ({ value: c.id, label: c.name })),
-];
 const STATUS_FILTER = [
   { value: "all", label: "All statuses" },
   { value: "active", label: "Active" },
@@ -73,6 +69,11 @@ export function StudentsView() {
   const { session } = useAuth();
   const isTeacher = session?.role === "teacher";
   const qc = useQueryClient();
+  const classOptions = useClassOptions();
+  const CLASS_FILTER = [
+    { value: "all", label: "All classes" },
+    ...classOptions,
+  ];
 
   const [q, setQ] = useState("");
   const dq = useDeferredValue(q);
