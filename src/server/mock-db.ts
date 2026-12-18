@@ -1,7 +1,18 @@
-import { isValidDate, weekdayOf } from "@/lib/dates";
+import {
+  addDays,
+  CURRENT_MONTH,
+  FEE_MONTHS,
+  isValidDate,
+  TODAY_ISO,
+  weekdayOf,
+} from "@/lib/dates";
 import {
   WEEKDAYS,
   type AccessState,
+  type FeeList,
+  type FeeRecord,
+  type PaymentMethod,
+  type RecordPaymentInput,
   type AttendanceMethod,
   type AttendanceSheet,
   type AttendanceStatus,
@@ -391,7 +402,294 @@ function buildSheet(classId: string, date: string): AttendanceSheet | null {
   };
 }
 
+// ---------- Fees ----------
+interface Pay {
+  paidOn: string;
+  method: PaymentMethod;
+  amount: number;
+  reference: string;
+  receiptNo: string;
+}
+interface Slip {
+  status: "pending" | "approved" | "rejected";
+  fileName: string;
+  uploadedAt: string;
+  rejectReason: string | null;
+}
+const fg = globalThis as unknown as {
+  __cmPays?: Map<string, Pay>;
+  __cmSlips?: Map<string, Slip>;
+  __cmReceipt?: { n: number };
+};
+const pays = (fg.__cmPays ??= new Map<string, Pay>());
+const slips = (fg.__cmSlips ??= new Map<string, Slip>());
+const receiptSeq = (fg.__cmReceipt ??= { n: 4 });
+const feeKey = (month: string, studentId: string) => `${month}|${studentId}`;
+const NO_SLIP = {
+  status: "none" as const,
+  fileName: null,
+  uploadedAt: null,
+  rejectReason: null,
+};
+
+if (pays.size === 0) {
+  const seedPaid: [string, string, PaymentMethod][] = [
+    ["TCM-00124", "2026-12-01", "bank"],
+    ["TCM-00131", "2026-12-02", "cash"],
+    ["TCM-00134", "2026-12-01", "cash"],
+    ["TCM-00136", "2026-12-03", "bank"],
+  ];
+  seedPaid.forEach(([id, paidOn, method], i) => {
+    const r = rows.find((x) => x.id === id)!;
+    const amount = classRows.find((c) => c.id === r.classId)!.monthlyFee;
+    pays.set(feeKey(CURRENT_MONTH, id), {
+      paidOn,
+      method,
+      amount,
+      reference: "",
+      receiptNo: `RCP-202612-${String(i + 1).padStart(4, "0")}`,
+    });
+  });
+  slips.set(feeKey(CURRENT_MONTH, "TCM-00129"), {
+    status: "pending",
+    fileName: "dineth-slip-dec.jpg",
+    uploadedAt: "2026-12-15T14:20:00.000Z",
+    rejectReason: null,
+  });
+  slips.set(feeKey(CURRENT_MONTH, "TCM-00125"), {
+    status: "pending",
+    fileName: "shenali-bank-slip.pdf",
+    uploadedAt: "2026-12-16T08:05:00.000Z",
+    rejectReason: null,
+  });
+}
+
+function feeRecord(r: Row, month: string): FeeRecord | null {
+  if (r.enrollment !== "active") return null;
+  const cls = classRows.find((c) => c.id === r.classId);
+  const base = {
+    id: feeKey(month, r.id),
+    studentId: r.id,
+    studentName: r.name,
+    classId: r.classId,
+    className: cls?.name ?? r.classId,
+    month,
+    amount: cls?.monthlyFee ?? 0,
+  };
+
+  if (month !== CURRENT_MONTH) {
+    // History: every active student is shown as paid (mock).
+    const n = Number(r.id.slice(4));
+    return {
+      ...base,
+      dueDate: `${month}-01`,
+      status: "paid",
+      days: null,
+      paidOn: `${month}-0${1 + (n % 5)}`,
+      method: n % 2 ? "cash" : "bank",
+      reference: "",
+      receiptNo: `RCP-${month.replace("-", "")}-${String(n).padStart(4, "0")}`,
+      slip: NO_SLIP,
+      access: "open",
+      graceLeft: null,
+    };
+  }
+
+  if (r.feeStatus === "not_billed") return null;
+  const status = r.feeStatus; // paid | due | overdue
+  const pay = pays.get(feeKey(month, r.id));
+  const slip = slips.get(feeKey(month, r.id));
+  const a = access(r, cls?.graceDays ?? DEFAULT_GRACE_DAYS);
+  return {
+    ...base,
+    dueDate:
+      status === "paid"
+        ? `${month}-01`
+        : addDays(
+            TODAY_ISO,
+            status === "due" ? (r.feeDays ?? 0) : -(r.feeDays ?? 0),
+          ),
+    status,
+    days: status === "paid" ? null : r.feeDays,
+    paidOn: pay?.paidOn ?? null,
+    method: pay?.method ?? null,
+    reference: pay?.reference ?? "",
+    receiptNo: pay?.receiptNo ?? null,
+    slip: slip
+      ? {
+          status: slip.status,
+          fileName: slip.fileName,
+          uploadedAt: slip.uploadedAt,
+          rejectReason: slip.rejectReason,
+        }
+      : NO_SLIP,
+    access: a.access,
+    graceLeft: a.graceLeft,
+  };
+}
+
+/** Marks the current month paid. Paying restores access immediately (SRS: within 60 s). Partial payments are not supported yet. */
+function applyPayment(
+  r: Row,
+  amount: number,
+  method: PaymentMethod,
+  reference: string,
+): FeeRecord {
+  const key = feeKey(CURRENT_MONTH, r.id);
+  receiptSeq.n += 1;
+  pays.set(key, {
+    paidOn: TODAY_ISO,
+    method,
+    amount,
+    reference,
+    receiptNo: `RCP-${CURRENT_MONTH.replace("-", "")}-${String(receiptSeq.n).padStart(4, "0")}`,
+  });
+  r.feeStatus = "paid";
+  r.feeDays = null;
+  r.graceExtra = 0;
+  const s = slips.get(key);
+  if (s?.status === "pending") s.status = "approved";
+  return feeRecord(r, CURRENT_MONTH)!;
+}
+
+/** Finds a student with an unpaid fee this month, or explains why not. */
+function unpaidTarget(
+  studentId: unknown,
+  month: unknown,
+): { r: Row; rec: FeeRecord } | Invalid | null {
+  const r = rows.find((x) => x.id === studentId);
+  if (!r) return null;
+  if (month !== CURRENT_MONTH) return invalid("month_invalid");
+  const rec = feeRecord(r, CURRENT_MONTH);
+  if (!rec) return invalid("not_billable");
+  if (rec.status === "paid") return invalid("already_paid");
+  return { r, rec };
+}
+
 export const db = {
+  listFees(p: {
+    month: string;
+    q: string;
+    classId: string;
+    status: string;
+    page: number;
+    pageSize: number;
+  }): FeeList | Invalid {
+    if (!FEE_MONTHS.includes(p.month)) return invalid("month_invalid");
+    const all = rows
+      .map((r) => feeRecord(r, p.month))
+      .filter((x): x is FeeRecord => x !== null);
+    const order = { overdue: 0, due: 1, paid: 2 };
+    all.sort(
+      (a, b) =>
+        order[a.status] - order[b.status] ||
+        a.studentName.localeCompare(b.studentName),
+    );
+
+    const q = p.q.trim().toLowerCase();
+    let list = all;
+    if (q)
+      list = list.filter(
+        (f) =>
+          f.studentName.toLowerCase().includes(q) ||
+          f.studentId.toLowerCase().includes(q),
+      );
+    if (p.classId) list = list.filter((f) => f.classId === p.classId);
+    if (p.status === "unpaid") list = list.filter((f) => f.status !== "paid");
+    else if (p.status === "review")
+      list = list.filter((f) => f.slip.status === "pending");
+    else if (p.status) list = list.filter((f) => f.status === p.status);
+
+    const pageSize = Math.min(50, Math.max(1, p.pageSize || 10));
+    const page = Math.max(1, p.page || 1);
+    const unpaid = all.filter((f) => f.status !== "paid");
+    return {
+      items: list.slice((page - 1) * pageSize, page * pageSize),
+      total: list.length,
+      page,
+      pageSize,
+      summary: {
+        collected: all
+          .filter((f) => f.status === "paid")
+          .reduce((s, f) => s + f.amount, 0),
+        outstanding: unpaid.reduce((s, f) => s + f.amount, 0),
+        overdueCount: all.filter((f) => f.status === "overdue").length,
+        slipsToReview: all.filter((f) => f.slip.status === "pending").length,
+      },
+    };
+  },
+
+  recordPayment(
+    input: Partial<RecordPaymentInput> | null,
+  ): FeeRecord | Invalid | null {
+    const t = unpaidTarget(input?.studentId, input?.month);
+    if (t === null || "error" in t) return t;
+    const amount = Number(input?.amount);
+    if (!(amount > 0)) return invalid("amount_invalid");
+    if (
+      input?.method !== "cash" &&
+      input?.method !== "bank" &&
+      input?.method !== "online"
+    )
+      return invalid("method_invalid");
+    return applyPayment(
+      t.r,
+      amount,
+      input.method,
+      input.reference?.trim() ?? "",
+    );
+  },
+
+  /** The file itself is not stored in the mock; only its name. Real storage comes with the backend. */
+  uploadSlip(
+    input: { studentId?: string; month?: string; fileName?: string } | null,
+  ): FeeRecord | Invalid | null {
+    const t = unpaidTarget(input?.studentId, input?.month);
+    if (t === null || "error" in t) return t;
+    const fileName = input?.fileName?.trim();
+    if (!fileName || fileName.length > 120) return invalid("file_required");
+    slips.set(feeKey(CURRENT_MONTH, t.r.id), {
+      status: "pending",
+      fileName,
+      uploadedAt: new Date().toISOString(),
+      rejectReason: null,
+    });
+    return feeRecord(t.r, CURRENT_MONTH)!;
+  },
+
+  /** Teacher only. Approving records a bank payment and restores access. */
+  reviewSlip(
+    input: {
+      studentId?: string;
+      month?: string;
+      decision?: string;
+      reason?: string;
+    } | null,
+  ): FeeRecord | Invalid | null {
+    const t = unpaidTarget(input?.studentId, input?.month);
+    if (t === null || "error" in t) return t;
+    const slip = slips.get(feeKey(CURRENT_MONTH, t.r.id));
+    if (slip?.status !== "pending") return invalid("no_pending_slip");
+    if (input?.decision === "approve") {
+      const rec = applyPayment(
+        t.r,
+        t.rec.amount,
+        "bank",
+        `Slip: ${slip.fileName}`,
+      );
+      slip.status = "approved";
+      return rec;
+    }
+    if (input?.decision === "reject") {
+      const reason = input.reason?.trim();
+      if (!reason) return invalid("reason_required");
+      slip.status = "rejected";
+      slip.rejectReason = reason;
+      return feeRecord(t.r, CURRENT_MONTH)!;
+    }
+    return invalid("decision_invalid");
+  },
+
   attendanceSheet(
     classId: string,
     date: string,

@@ -108,3 +108,56 @@ export interface MarkInput {
   status: AttendanceStatus; // "unmarked" clears a mark (undo)
   method: AttendanceMethod;
 }
+
+export type PaymentMethod = "cash" | "bank" | "online";
+export type FeePayStatus = "paid" | "due" | "overdue";
+export type SlipStatus = "none" | "pending" | "approved" | "rejected";
+
+/** One student's fee for one month. */
+export interface FeeRecord {
+  id: string; // "<month>|<studentId>"
+  studentId: string;
+  studentName: string;
+  classId: string;
+  className: string;
+  month: string; // "YYYY-MM"
+  amount: number;
+  dueDate: string; // YYYY-MM-DD
+  status: FeePayStatus;
+  /** due: days until due. overdue: days overdue. paid: null. */
+  days: number | null;
+  paidOn: string | null;
+  method: PaymentMethod | null;
+  reference: string;
+  receiptNo: string | null;
+  slip: {
+    status: SlipStatus;
+    fileName: string | null;
+    uploadedAt: string | null;
+    rejectReason: string | null;
+  };
+  access: AccessState;
+  graceLeft: number | null;
+}
+
+export interface FeeList {
+  items: FeeRecord[];
+  total: number;
+  page: number;
+  pageSize: number;
+  /** Totals for the whole month, ignoring filters. */
+  summary: {
+    collected: number;
+    outstanding: number;
+    overdueCount: number;
+    slipsToReview: number;
+  };
+}
+
+export interface RecordPaymentInput {
+  studentId: string;
+  month: string;
+  amount: number;
+  method: PaymentMethod;
+  reference?: string;
+}
