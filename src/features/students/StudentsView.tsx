@@ -252,7 +252,7 @@ export function StudentsView() {
                     key={s.id}
                     className="border-b border-line last:border-b-0 hover:bg-hover"
                   >
-                    <td className="px-4 py-2.5">
+                    <td className="min-w-44 px-4 py-2.5">
                       <Link
                         href={`/students/${s.id}`}
                         className="text-[13px] font-semibold hover:underline"
@@ -264,12 +264,14 @@ export function StudentsView() {
                     <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
                       {s.guardianPhone}
                       {s.phoneVerified && (
-                        <span className="ml-1.5 text-xs font-semibold text-ok">
+                        <div className="text-xs font-semibold text-ok">
                           ✓ Verified
-                        </span>
+                        </div>
                       )}
                     </td>
-                    <td className="px-4 py-2.5 text-[13px]">{s.className}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                      {s.className}
+                    </td>
                     <td className="px-4 py-2.5">
                       <EnrollmentPill status={s.enrollment} />
                     </td>
