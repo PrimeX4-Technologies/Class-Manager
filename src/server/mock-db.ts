@@ -1,11 +1,13 @@
-import { CLASSES } from "@/lib/classes";
-import type {
-  AccessState,
-  EnrollmentStatus,
-  FeeStatus,
-  NewStudentInput,
-  Student,
-  StudentList,
+import {
+  WEEKDAYS,
+  type AccessState,
+  type ClassItem,
+  type EnrollmentStatus,
+  type FeeStatus,
+  type NewClassInput,
+  type NewStudentInput,
+  type Student,
+  type StudentList,
 } from "@/types";
 
 /**
@@ -13,7 +15,7 @@ import type {
  * REPLACE with PostgreSQL queries when the backend is built; the handlers and
  * the response shapes should stay the same.
  */
-const GRACE_DAYS = 7; // default grace period (SRS FR-C7)
+const DEFAULT_GRACE_DAYS = 7; // default grace period (SRS FR-C7)
 
 interface Row {
   id: string;
@@ -27,6 +29,51 @@ interface Row {
   feeDays: number | null;
   graceExtra: number;
 }
+
+type ClassRow = Omit<ClassItem, "studentCount" | "pendingCount">;
+const cg = globalThis as unknown as { __cmClasses?: ClassRow[] };
+const classRows: ClassRow[] = (cg.__cmClasses ??= [
+  {
+    id: "grade-9-maths",
+    name: "Grade 9 Maths",
+    days: ["Mon", "Wed"],
+    startTime: "14:30",
+    endTime: "15:45",
+    room: "Hall A",
+    monthlyFee: 3000,
+    graceDays: DEFAULT_GRACE_DAYS,
+  },
+  {
+    id: "grade-10-maths",
+    name: "Grade 10 Maths",
+    days: ["Wed", "Sat"],
+    startTime: "16:00",
+    endTime: "17:30",
+    room: "Hall A",
+    monthlyFee: 3000,
+    graceDays: DEFAULT_GRACE_DAYS,
+  },
+  {
+    id: "grade-11-maths",
+    name: "Grade 11 Maths",
+    days: ["Wed", "Sun"],
+    startTime: "17:45",
+    endTime: "19:15",
+    room: "Hall B",
+    monthlyFee: 3500,
+    graceDays: DEFAULT_GRACE_DAYS,
+  },
+  {
+    id: "grade-10-science",
+    name: "Grade 10 Science",
+    days: ["Wed", "Fri"],
+    startTime: "19:30",
+    endTime: "21:00",
+    room: "Lab 1",
+    monthlyFee: 2500,
+    graceDays: DEFAULT_GRACE_DAYS,
+  },
+]);
 
 const seed = (
   n: number,
@@ -186,12 +233,15 @@ const rows: Row[] = (g.__cmDb ??= [
   ),
 ]);
 
-function access(r: Row): { access: AccessState; graceLeft: number | null } {
+function access(
+  r: Row,
+  graceDays: number,
+): { access: AccessState; graceLeft: number | null } {
   if (r.enrollment === "pending") return { access: "none", graceLeft: null };
   if (r.enrollment === "suspended")
     return { access: "locked", graceLeft: null };
   if (r.feeStatus === "overdue" && r.feeDays !== null) {
-    const left = GRACE_DAYS + r.graceExtra - r.feeDays;
+    const left = graceDays + r.graceExtra - r.feeDays;
     return left > 0
       ? { access: "grace", graceLeft: left }
       : { access: "locked", graceLeft: null };
@@ -200,18 +250,106 @@ function access(r: Row): { access: AccessState; graceLeft: number | null } {
 }
 
 function toDto(r: Row): Student {
-  const cls = CLASSES.find((c) => c.id === r.classId);
+  const cls = classRows.find((c) => c.id === r.classId);
   return {
     ...r,
     className: cls?.name ?? r.classId,
     monthlyFee: cls?.monthlyFee ?? 0,
-    ...access(r),
+    ...access(r, cls?.graceDays ?? DEFAULT_GRACE_DAYS),
   };
 }
 
 const digits = (s: string) => s.replace(/\D/g, "");
 
+const classDto = (c: ClassRow): ClassItem => ({
+  ...c,
+  studentCount: rows.filter(
+    (r) => r.classId === c.id && r.enrollment === "active",
+  ).length,
+  pendingCount: rows.filter(
+    (r) => r.classId === c.id && r.enrollment === "pending",
+  ).length,
+});
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+type Invalid = { error: string; reason: string };
+const invalid = (reason: string): Invalid => ({ error: "validation", reason });
+
+function validateClass(
+  input: Partial<NewClassInput> | null,
+  ignoreId?: string,
+): NewClassInput | Invalid {
+  const name = input?.name?.trim();
+  if (!name) return invalid("name_required");
+  if (
+    classRows.some(
+      (c) => c.id !== ignoreId && c.name.toLowerCase() === name.toLowerCase(),
+    )
+  )
+    return invalid("name_taken");
+  const days = WEEKDAYS.filter((d) => input?.days?.includes(d));
+  if (days.length === 0) return invalid("days_required");
+  const { startTime, endTime } = input ?? {};
+  if (!startTime || !endTime || !TIME.test(startTime) || !TIME.test(endTime))
+    return invalid("time_invalid");
+  if (endTime <= startTime) return invalid("time_order");
+  const monthlyFee = Number(input?.monthlyFee);
+  if (!(monthlyFee > 0)) return invalid("fee_invalid");
+  const graceDays = Number(input?.graceDays);
+  if (!Number.isInteger(graceDays) || graceDays < 0 || graceDays > 30)
+    return invalid("grace_invalid");
+  return {
+    name,
+    days,
+    startTime,
+    endTime,
+    room: input?.room?.trim() ?? "",
+    monthlyFee,
+    graceDays,
+  };
+}
+
+function slugify(name: string) {
+  const base =
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "class";
+  let id = base;
+  for (let n = 2; classRows.some((c) => c.id === id); n++) id = `${base}-${n}`;
+  return id;
+}
+
 export const db = {
+  listClasses(): ClassItem[] {
+    return classRows.map(classDto);
+  },
+
+  getClass(id: string): ClassItem | null {
+    const c = classRows.find((x) => x.id === id);
+    return c ? classDto(c) : null;
+  },
+
+  createClass(input: Partial<NewClassInput> | null): ClassItem | Invalid {
+    const v = validateClass(input);
+    if ("error" in v) return v;
+    const row: ClassRow = { id: slugify(v.name), ...v };
+    classRows.push(row);
+    return classDto(row);
+  },
+
+  updateClass(
+    id: string,
+    input: Partial<NewClassInput> | null,
+  ): ClassItem | Invalid | null {
+    const row = classRows.find((x) => x.id === id);
+    if (!row) return null;
+    const v = validateClass(input, id);
+    if ("error" in v) return v;
+    Object.assign(row, v); // the id (slug) never changes, so links stay valid
+    return classDto(row);
+  },
+
   listStudents(p: {
     q: string;
     classId: string;
@@ -258,7 +396,7 @@ export const db = {
     const name = input?.name?.trim();
     const phone = input?.guardianPhone?.replace(/[\s-]/g, "");
     if (!name) return { error: "validation", reason: "name_required" };
-    if (!CLASSES.some((c) => c.id === input?.classId))
+    if (!classRows.some((c) => c.id === input?.classId))
       return { error: "validation", reason: "class_invalid" };
     if (!input?.guardianName?.trim())
       return { error: "validation", reason: "guardian_required" };
