@@ -17,68 +17,94 @@ import { CLASS_OPTIONS, EXISTING_STUDENTS } from "@/lib/mock/forms";
 
 const PHONE = /^(?:\+94|0)7\d{8}$/;
 
-type Step = "details" | "otp" | "done";
+type OtpState = "idle" | "sent" | "verified";
 type Errors = Partial<
-  Record<"name" | "cls" | "guardian" | "phone" | "consent" | "otp", string>
+  Record<
+    "name" | "cls" | "guardian" | "phone" | "otp" | "consent" | "form",
+    string
+  >
 >;
 
 function Flow({ onClose }: { onClose: () => void }) {
-  const [step, setStep] = useState<Step>("details");
   const [name, setName] = useState("");
   const [cls, setCls] = useState("");
   const [guardian, setGuardian] = useState("");
   const [phone, setPhone] = useState("");
-  const [consent, setConsent] = useState(false);
+  const [otpState, setOtpState] = useState<OtpState>("idle");
   const [otp, setOtp] = useState("");
   const [resent, setResent] = useState(false);
+  const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
+  const [done, setDone] = useState(false);
+
   const qc = useQueryClient();
   const create = useMutation({
     mutationFn: createStudent,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["students"] });
-      setStep("done");
+      setDone(true);
     },
     onError: (e) =>
-      setErrors({ otp: `Could not submit (${e.message}). Please try again.` }),
+      setErrors({ form: `Could not save (${e.message}). Please try again.` }),
   });
-  const className = CLASS_OPTIONS.find((c) => c.value === cls)?.label ?? "";
 
   const duplicate = EXISTING_STUDENTS.some(
     (s) => s.toLowerCase() === name.trim().toLowerCase(),
   );
   const cleanPhone = phone.replace(/[\s-]/g, "");
+  const className = CLASS_OPTIONS.find((c) => c.value === cls)?.label ?? "";
 
-  function sendOtp(e: React.FormEvent) {
+  function changePhone(v: string) {
+    setPhone(v);
+    if (otpState !== "idle") {
+      setOtpState("idle"); // a changed number must be verified again
+      setOtp("");
+      setResent(false);
+    }
+  }
+
+  function sendOtp() {
+    if (!PHONE.test(cleanPhone))
+      return setErrors((e) => ({
+        ...e,
+        phone: "Use a Sri Lankan mobile number, e.g. 077 123 4567.",
+      }));
+    setErrors((e) => ({ ...e, phone: undefined, otp: undefined }));
+    setOtpState("sent");
+  }
+
+  function verifyOtp() {
+    if (!/^\d{6}$/.test(otp))
+      return setErrors((e) => ({ ...e, otp: "Enter the 6-digit code." }));
+    setErrors((e) => ({ ...e, otp: undefined, phone: undefined }));
+    setOtpState("verified");
+  }
+
+  function save(e: React.FormEvent) {
     e.preventDefault();
     const er: Errors = {};
     if (!name.trim()) er.name = "Enter the student’s full name.";
     if (!cls) er.cls = "Choose a class.";
     if (!guardian.trim()) er.guardian = "Enter the guardian’s name.";
-    if (!PHONE.test(cleanPhone))
-      er.phone = "Use a Sri Lankan mobile number, e.g. 077 123 4567.";
+    if (otpState !== "verified")
+      er.phone = PHONE.test(cleanPhone)
+        ? "Verify the guardian phone with an OTP first."
+        : "Use a Sri Lankan mobile number, e.g. 077 123 4567.";
     if (!consent) er.consent = "Guardian consent is required.";
     setErrors(er);
-    if (Object.keys(er).length === 0) setStep("otp");
+    if (Object.keys(er).length === 0)
+      create.mutate({
+        name: name.trim(),
+        classId: cls,
+        guardianName: guardian.trim(),
+        guardianPhone: cleanPhone,
+      });
   }
 
-  function verify(e: React.FormEvent) {
-    e.preventDefault();
-    if (!/^\d{6}$/.test(otp))
-      return setErrors({ otp: "Enter the 6-digit code." });
-    setErrors({});
-    create.mutate({
-      name: name.trim(),
-      classId: cls,
-      guardianName: guardian.trim(),
-      guardianPhone: cleanPhone,
-    });
-  }
-
-  if (step === "done") {
+  if (done) {
     return (
       <>
-        <ModalHeader title="Student sent for approval" onClose={onClose} />
+        <ModalHeader title="Student saved" onClose={onClose} />
         <ModalBody>
           <div className="flex flex-col items-center gap-2 py-4 text-center">
             <CheckCircle2 size={36} className="text-ok" aria-hidden />
@@ -98,66 +124,8 @@ function Flow({ onClose }: { onClose: () => void }) {
     );
   }
 
-  if (step === "otp") {
-    return (
-      <form
-        onSubmit={verify}
-        noValidate
-        className="flex min-h-0 flex-1 flex-col"
-      >
-        <ModalHeader
-          title="Verify guardian phone"
-          description={`We sent a 6-digit code to ${cleanPhone}.`}
-          onClose={onClose}
-        />
-        <ModalBody>
-          {duplicate && (
-            <p className="rounded-lg bg-warn-soft px-3 py-2 text-[13px] text-warn">
-              A student with this name already exists. You can continue or go
-              back to review.
-            </p>
-          )}
-          <Field
-            label="Verification code"
-            htmlFor="otp"
-            error={errors.otp}
-            hint="Demo: any 6 digits works."
-          >
-            <Input
-              id="otp"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              value={otp}
-              aria-invalid={!!errors.otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-              placeholder="••••••"
-            />
-          </Field>
-          <button
-            type="button"
-            className="text-[13px] font-semibold text-brand-dark"
-            onClick={() => setResent(true)}
-          >
-            {resent ? "Code resent" : "Resend code"}
-          </button>
-        </ModalBody>
-        <ModalFooter>
-          <Button onClick={() => setStep("details")}>Back</Button>
-          <Button type="submit" variant="primary" disabled={create.isPending}>
-            {create.isPending ? "Submitting…" : "Verify and submit"}
-          </Button>
-        </ModalFooter>
-      </form>
-    );
-  }
-
   return (
-    <form
-      onSubmit={sendOtp}
-      noValidate
-      className="flex min-h-0 flex-1 flex-col"
-    >
+    <form onSubmit={save} noValidate className="flex min-h-0 flex-1 flex-col">
       <ModalHeader
         title="Add student"
         description="Only name, class and guardian phone are collected."
@@ -201,17 +169,73 @@ function Flow({ onClose }: { onClose: () => void }) {
             autoComplete="off"
           />
         </Field>
-        <Field label="Guardian phone" htmlFor="st-phone" error={errors.phone}>
-          <Input
-            id="st-phone"
-            type="tel"
-            inputMode="tel"
-            value={phone}
-            aria-invalid={!!errors.phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="077 123 4567"
-          />
-        </Field>
+
+        <div>
+          <Field label="Guardian phone" htmlFor="st-phone" error={errors.phone}>
+            <Input
+              id="st-phone"
+              type="tel"
+              inputMode="tel"
+              value={phone}
+              aria-invalid={!!errors.phone}
+              onChange={(e) => changePhone(e.target.value)}
+              placeholder="077 123 4567"
+            />
+          </Field>
+
+          {otpState === "idle" && (
+            <Button className="mt-2" onClick={sendOtp}>
+              Send OTP
+            </Button>
+          )}
+
+          {otpState === "sent" && (
+            <div className="mt-2 space-y-2 rounded-lg border border-line bg-hover p-3">
+              <Field
+                label="Verification code"
+                htmlFor="otp"
+                error={errors.otp}
+                hint={`Code sent to ${cleanPhone}. Demo: any 6 digits works.`}
+              >
+                <div className="flex gap-2">
+                  <Input
+                    id="otp"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={otp}
+                    aria-invalid={!!errors.otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault(); // Enter verifies the code; it must not save the form
+                        verifyOtp();
+                      }
+                    }}
+                    placeholder="••••••"
+                  />
+                  <Button variant="primary" onClick={verifyOtp}>
+                    Verify
+                  </Button>
+                </div>
+              </Field>
+              <button
+                type="button"
+                className="text-[13px] font-semibold text-brand-dark"
+                onClick={() => setResent(true)}
+              >
+                {resent ? "Code resent" : "Resend code"}
+              </button>
+            </div>
+          )}
+
+          {otpState === "verified" && (
+            <p className="mt-2 text-[13px] font-semibold text-ok">
+              ✓ Phone verified
+            </p>
+          )}
+        </div>
+
         <div>
           <label className="flex items-start gap-2 text-[13px]">
             <input
@@ -228,11 +252,20 @@ function Flow({ onClose }: { onClose: () => void }) {
             </p>
           )}
         </div>
+
+        {errors.form && (
+          <p
+            role="alert"
+            className="rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-danger"
+          >
+            {errors.form}
+          </p>
+        )}
       </ModalBody>
       <ModalFooter>
         <Button onClick={onClose}>Cancel</Button>
-        <Button type="submit" variant="primary">
-          Send OTP
+        <Button type="submit" variant="primary" disabled={create.isPending}>
+          {create.isPending ? "Saving…" : "Save"}
         </Button>
       </ModalFooter>
     </form>
