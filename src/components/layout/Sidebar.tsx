@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HelpCircle } from "lucide-react";
+import { HelpCircle, LogOut } from "lucide-react";
+import { useSignOut } from "@/features/auth/useSignOut";
 import { cn } from "@/lib/cn";
 import { ADMIN_NAV, MAIN_NAV, type NavItem } from "./nav";
 
@@ -31,6 +32,7 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 
 export function Sidebar() {
   const path = usePathname();
+  const signOut = useSignOut();
   return (
     <aside className="sticky top-0 hidden h-dvh flex-col gap-0.5 border-r border-line bg-surface p-3 md:flex">
       <div className="flex items-center gap-2.5 px-2 pb-4 pt-1">
@@ -59,12 +61,14 @@ export function Sidebar() {
         <div className="flex items-center gap-2 px-2.5 py-1.5 text-[13px] text-muted">
           <HelpCircle size={16} aria-hidden /> Help center
         </div>
-        <div className="rounded-lg border border-line px-3 py-2 text-xs text-muted">
-          Current session
-          <div className="text-[13px] font-semibold text-ink">
-            December 2026
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={signOut}
+          className="flex w-full items-center gap-2.5 rounded-lg border border-line px-2.5 py-2 text-[13.5px] font-semibold hover:bg-hover"
+        >
+          <LogOut size={16} aria-hidden />
+          Sign out
+        </button>
       </div>
     </aside>
   );
