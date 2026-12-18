@@ -1,14 +1,16 @@
 "use client";
 
 import { Plus, UserPlus } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { RecordPaymentModal } from "@/features/payments/RecordPaymentModal";
 import { AddStudentModal } from "@/features/students/AddStudentModal";
 import { cn } from "@/lib/cn";
+import { TODAY_ISO } from "@/lib/dates";
 import {
   ALERTS,
   ATTENTION_TOTAL,
@@ -148,12 +150,15 @@ export function DashboardView() {
                 <StatusPill tone={SESSION_TONE[s.status]}>
                   {s.status}
                 </StatusPill>
-                <Button
-                  size="sm"
-                  variant={s.status === "In progress" ? "primary" : "secondary"}
+                <Link
+                  href={`/attendance?class=${s.classId}&date=${TODAY_ISO}`}
+                  className={buttonClass(
+                    s.status === "In progress" ? "primary" : "secondary",
+                    "sm",
+                  )}
                 >
                   Mark attendance
-                </Button>
+                </Link>
               </li>
             ))}
           </ul>
