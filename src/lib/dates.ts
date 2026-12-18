@@ -24,3 +24,14 @@ const LONG = [
 ];
 export const longWeekday = (iso: string) =>
   LONG[new Date(`${iso}T00:00:00Z`).getUTCDay()];
+
+/** MOCK. The month currently being billed. */
+export const CURRENT_MONTH = "2026-12";
+/** Months that can be viewed on the Fees page (newest first). */
+export const FEE_MONTHS = ["2026-12", "2026-11", "2026-10"];
+
+export function addDays(iso: string, n: number) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}

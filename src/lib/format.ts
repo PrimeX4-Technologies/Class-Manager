@@ -15,3 +15,48 @@ export function formatTimeRange(start: string, end: string) {
 }
 
 export const formatRs = (n: number) => `Rs. ${n.toLocaleString("en-LK")}`;
+
+const MON = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+const MONTH_LONG = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** "2026-12-08" -> "8 Dec 2026" */
+export function formatDate(iso: string) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d} ${MON[m - 1]} ${y}`;
+}
+/** "2026-12-08" -> "8 Dec" */
+export function formatShortDate(iso: string) {
+  const [, m, d] = iso.split("-").map(Number);
+  return `${d} ${MON[m - 1]}`;
+}
+/** "2026-12" -> "December 2026" */
+export function formatMonth(ym: string) {
+  const [y, m] = ym.split("-").map(Number);
+  return `${MONTH_LONG[m - 1]} ${y}`;
+}
