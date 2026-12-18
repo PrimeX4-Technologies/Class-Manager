@@ -152,8 +152,8 @@ export function StudentsView() {
       </section>
 
       <Card className="overflow-hidden">
-        <div className="grid gap-2 border-b border-line p-3 sm:grid-cols-2 lg:grid-cols-[1fr_200px_200px]">
-          <label className="relative sm:col-span-2 lg:col-span-1">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line p-3">
+          <label className="relative w-full sm:w-72">
             <span className="sr-only">Search students</span>
             <Search
               size={15}
@@ -167,30 +167,51 @@ export function StudentsView() {
                 setQ(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search by name, ID or guardian phone"
+              placeholder="Search name, ID or phone"
               className={`${inputClass} pl-9`}
             />
           </label>
-          <Dropdown
-            id="f-class"
-            aria-label="Filter by class"
-            value={cls}
-            onChange={(v) => {
-              setCls(v);
-              setPage(1);
-            }}
-            options={CLASS_FILTER}
-          />
-          <Dropdown
-            id="f-status"
-            aria-label="Filter by status"
-            value={status}
-            onChange={(v) => {
-              setStatus(v);
-              setPage(1);
-            }}
-            options={STATUS_FILTER}
-          />
+          <div className="flex items-center gap-2 text-[13px] text-muted">
+            <label htmlFor="f-size">Show</label>
+            <Dropdown
+              id="f-size"
+              className="w-[4.5rem]"
+              value={String(size)}
+              onChange={(v) => {
+                setSize(+v);
+                setPage(1);
+              }}
+              options={SIZES.map((n) => ({
+                value: String(n),
+                label: String(n),
+              }))}
+            />
+            <span>entries</span>
+          </div>
+          <div className="grid w-full grid-cols-2 gap-2 sm:ml-auto sm:flex sm:w-auto">
+            <Dropdown
+              id="f-class"
+              aria-label="Filter by class"
+              className="sm:w-44"
+              value={cls}
+              onChange={(v) => {
+                setCls(v);
+                setPage(1);
+              }}
+              options={CLASS_FILTER}
+            />
+            <Dropdown
+              id="f-status"
+              aria-label="Filter by status"
+              className="sm:w-44"
+              value={status}
+              onChange={(v) => {
+                setStatus(v);
+                setPage(1);
+              }}
+              options={STATUS_FILTER}
+            />
+          </div>
         </div>
 
         {query.isPending ? (
@@ -341,13 +362,8 @@ export function StudentsView() {
             page={page}
             pageSize={size}
             total={data.total}
-            sizes={SIZES}
             noun="students"
             onPage={setPage}
-            onSize={(n) => {
-              setSize(n);
-              setPage(1);
-            }}
           />
         )}
       </Card>
