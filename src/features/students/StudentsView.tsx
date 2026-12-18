@@ -7,7 +7,6 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { Search, UserPlus } from "lucide-react";
-import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -19,6 +18,7 @@ import { approveStudent, listStudents } from "@/lib/api/students";
 import { CLASSES } from "@/lib/classes";
 import type { Student } from "@/types";
 import { AddStudentModal } from "./AddStudentModal";
+import { StudentDetailModal } from "./StudentDetailModal";
 import { AccessPill, EnrollmentPill, FeePill } from "./pills";
 
 const CLASS_FILTER = [
@@ -81,6 +81,7 @@ export function StudentsView() {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(SIZES[0]);
   const [adding, setAdding] = useState(false);
+  const [viewing, setViewing] = useState<Student | null>(null);
 
   const query = useQuery({
     queryKey: ["students", { q: dq, cls, status, page, size }],
@@ -274,12 +275,13 @@ export function StudentsView() {
                     className="border-b border-line last:border-b-0 hover:bg-hover"
                   >
                     <td className="min-w-44 px-4 py-2.5">
-                      <Link
-                        href={`/students/${s.id}`}
-                        className="text-[13px] font-semibold hover:underline"
+                      <button
+                        type="button"
+                        onClick={() => setViewing(s)}
+                        className="text-left text-[13px] font-semibold hover:underline"
                       >
                         {s.name}
-                      </Link>
+                      </button>
                       <div className="text-xs text-muted">{s.id}</div>
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
@@ -305,12 +307,13 @@ export function StudentsView() {
                     <td className="px-4 py-2.5 text-right">
                       <div className="flex items-center justify-end gap-2">
                         {action(s)}
-                        <Link
-                          href={`/students/${s.id}`}
+                        <button
+                          type="button"
+                          onClick={() => setViewing(s)}
                           className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-muted hover:bg-hover"
                         >
                           View
-                        </Link>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -328,14 +331,18 @@ export function StudentsView() {
                   className="space-y-2 border-b border-line px-4 py-3 last:border-b-0"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <Link href={`/students/${s.id}`} className="min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setViewing(s)}
+                      className="min-w-0 text-left"
+                    >
                       <div className="break-words text-[14px] font-semibold">
                         {s.name}
                       </div>
                       <div className="text-xs text-muted">
                         {s.id} · {s.className}
                       </div>
-                    </Link>
+                    </button>
                     {action(s)}
                   </div>
                   <div className="text-[13px] text-muted">
@@ -369,6 +376,7 @@ export function StudentsView() {
       </Card>
 
       <AddStudentModal open={adding} onClose={() => setAdding(false)} />
+      <StudentDetailModal student={viewing} onClose={() => setViewing(null)} />
     </div>
   );
 }
