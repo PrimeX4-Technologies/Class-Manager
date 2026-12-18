@@ -14,32 +14,13 @@ import {
 export interface NavItem {
   href: string;
   label: string;
+  /** Short label for the mobile tab bar. */
+  short: string;
   icon: LucideIcon;
   badge?: number;
 }
 
 export const MAIN_NAV: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/students", label: "Students", icon: Users },
-  { href: "/classes", label: "Classes", icon: GraduationCap },
-  { href: "/attendance", label: "Attendance", icon: ClipboardCheck },
-  { href: "/fees", label: "Fees", icon: Banknote },
-  {
-    href: "/overdue",
-    label: "Overdue Payments",
-    icon: AlertTriangle,
-    badge: 14,
-  },
-  { href: "/messages", label: "Messages", icon: MessageSquare },
-];
-
-export const ADMIN_NAV: NavItem[] = [
-  { href: "/permissions", label: "Permissions", icon: KeyRound },
-  { href: "/settings", label: "Settings", icon: Settings },
-];
-
-/** Mobile bottom bar: the four daily screens plus access control. */
-export const TAB_NAV: (NavItem & { short: string })[] = [
   {
     href: "/dashboard",
     label: "Dashboard",
@@ -47,6 +28,7 @@ export const TAB_NAV: (NavItem & { short: string })[] = [
     icon: LayoutDashboard,
   },
   { href: "/students", label: "Students", short: "Students", icon: Users },
+  { href: "/classes", label: "Classes", short: "Classes", icon: GraduationCap },
   {
     href: "/attendance",
     label: "Attendance",
@@ -55,13 +37,31 @@ export const TAB_NAV: (NavItem & { short: string })[] = [
   },
   { href: "/fees", label: "Fees", short: "Fees", icon: Banknote },
   {
+    href: "/overdue",
+    label: "Overdue Payments",
+    short: "Overdue",
+    icon: AlertTriangle,
+    badge: 14,
+  },
+  {
+    href: "/messages",
+    label: "Messages",
+    short: "Messages",
+    icon: MessageSquare,
+  },
+];
+
+export const ADMIN_NAV: NavItem[] = [
+  {
     href: "/permissions",
     label: "Permissions",
     short: "Access",
     icon: KeyRound,
   },
+  { href: "/settings", label: "Settings", short: "Settings", icon: Settings },
 ];
 
+/** Same tabs as the sidebar. The mobile bar scrolls horizontally to reach all of them. */
 export const ALL_NAV = [...MAIN_NAV, ...ADMIN_NAV];
 export const titleFor = (path: string) =>
   ALL_NAV.find((n) => path.startsWith(n.href))?.label ?? "Class Manager";
