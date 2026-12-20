@@ -1,11 +1,29 @@
-import { CLASSES } from "@/lib/classes";
-import type {
-  AccessState,
-  EnrollmentStatus,
-  FeeStatus,
-  NewStudentInput,
-  Student,
-  StudentList,
+import {
+  addDays,
+  CURRENT_MONTH,
+  FEE_MONTHS,
+  isValidDate,
+  TODAY_ISO,
+  weekdayOf,
+} from "@/lib/dates";
+import {
+  WEEKDAYS,
+  type AccessState,
+  type FeeList,
+  type FeeRecord,
+  type PaymentMethod,
+  type RecordPaymentInput,
+  type AttendanceMethod,
+  type AttendanceSheet,
+  type AttendanceStatus,
+  type MarkInput,
+  type ClassItem,
+  type EnrollmentStatus,
+  type FeeStatus,
+  type NewClassInput,
+  type NewStudentInput,
+  type Student,
+  type StudentList,
 } from "@/types";
 
 /**
@@ -13,7 +31,7 @@ import type {
  * REPLACE with PostgreSQL queries when the backend is built; the handlers and
  * the response shapes should stay the same.
  */
-const GRACE_DAYS = 7; // default grace period (SRS FR-C7)
+const DEFAULT_GRACE_DAYS = 7; // default grace period (SRS FR-C7)
 
 interface Row {
   id: string;
@@ -27,6 +45,51 @@ interface Row {
   feeDays: number | null;
   graceExtra: number;
 }
+
+type ClassRow = Omit<ClassItem, "studentCount" | "pendingCount">;
+const cg = globalThis as unknown as { __cmClasses?: ClassRow[] };
+const classRows: ClassRow[] = (cg.__cmClasses ??= [
+  {
+    id: "grade-9-maths",
+    name: "Grade 9 Maths",
+    days: ["Mon", "Wed"],
+    startTime: "14:30",
+    endTime: "15:45",
+    room: "Hall A",
+    monthlyFee: 3000,
+    graceDays: DEFAULT_GRACE_DAYS,
+  },
+  {
+    id: "grade-10-maths",
+    name: "Grade 10 Maths",
+    days: ["Wed", "Sat"],
+    startTime: "16:00",
+    endTime: "17:30",
+    room: "Hall A",
+    monthlyFee: 3000,
+    graceDays: DEFAULT_GRACE_DAYS,
+  },
+  {
+    id: "grade-11-maths",
+    name: "Grade 11 Maths",
+    days: ["Wed", "Sun"],
+    startTime: "17:45",
+    endTime: "19:15",
+    room: "Hall B",
+    monthlyFee: 3500,
+    graceDays: DEFAULT_GRACE_DAYS,
+  },
+  {
+    id: "grade-10-science",
+    name: "Grade 10 Science",
+    days: ["Wed", "Fri"],
+    startTime: "19:30",
+    endTime: "21:00",
+    room: "Lab 1",
+    monthlyFee: 2500,
+    graceDays: DEFAULT_GRACE_DAYS,
+  },
+]);
 
 const seed = (
   n: number,
@@ -186,12 +249,15 @@ const rows: Row[] = (g.__cmDb ??= [
   ),
 ]);
 
-function access(r: Row): { access: AccessState; graceLeft: number | null } {
+function access(
+  r: Row,
+  graceDays: number,
+): { access: AccessState; graceLeft: number | null } {
   if (r.enrollment === "pending") return { access: "none", graceLeft: null };
   if (r.enrollment === "suspended")
     return { access: "locked", graceLeft: null };
   if (r.feeStatus === "overdue" && r.feeDays !== null) {
-    const left = GRACE_DAYS + r.graceExtra - r.feeDays;
+    const left = graceDays + r.graceExtra - r.feeDays;
     return left > 0
       ? { access: "grace", graceLeft: left }
       : { access: "locked", graceLeft: null };
@@ -200,18 +266,502 @@ function access(r: Row): { access: AccessState; graceLeft: number | null } {
 }
 
 function toDto(r: Row): Student {
-  const cls = CLASSES.find((c) => c.id === r.classId);
+  const cls = classRows.find((c) => c.id === r.classId);
   return {
     ...r,
     className: cls?.name ?? r.classId,
     monthlyFee: cls?.monthlyFee ?? 0,
-    ...access(r),
+    ...access(r, cls?.graceDays ?? DEFAULT_GRACE_DAYS),
   };
 }
 
 const digits = (s: string) => s.replace(/\D/g, "");
 
+const classDto = (c: ClassRow): ClassItem => ({
+  ...c,
+  studentCount: rows.filter(
+    (r) => r.classId === c.id && r.enrollment === "active",
+  ).length,
+  pendingCount: rows.filter(
+    (r) => r.classId === c.id && r.enrollment === "pending",
+  ).length,
+});
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+type Invalid = { error: string; reason: string };
+const invalid = (reason: string): Invalid => ({ error: "validation", reason });
+
+function validateClass(
+  input: Partial<NewClassInput> | null,
+  ignoreId?: string,
+): NewClassInput | Invalid {
+  const name = input?.name?.trim();
+  if (!name) return invalid("name_required");
+  if (
+    classRows.some(
+      (c) => c.id !== ignoreId && c.name.toLowerCase() === name.toLowerCase(),
+    )
+  )
+    return invalid("name_taken");
+  const days = WEEKDAYS.filter((d) => input?.days?.includes(d));
+  if (days.length === 0) return invalid("days_required");
+  const { startTime, endTime } = input ?? {};
+  if (!startTime || !endTime || !TIME.test(startTime) || !TIME.test(endTime))
+    return invalid("time_invalid");
+  if (endTime <= startTime) return invalid("time_order");
+  const monthlyFee = Number(input?.monthlyFee);
+  if (!(monthlyFee > 0)) return invalid("fee_invalid");
+  const graceDays = Number(input?.graceDays);
+  if (!Number.isInteger(graceDays) || graceDays < 0 || graceDays > 30)
+    return invalid("grace_invalid");
+  return {
+    name,
+    days,
+    startTime,
+    endTime,
+    room: input?.room?.trim() ?? "",
+    monthlyFee,
+    graceDays,
+  };
+}
+
+function slugify(name: string) {
+  const base =
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "class";
+  let id = base;
+  for (let n = 2; classRows.some((c) => c.id === id); n++) id = `${base}-${n}`;
+  return id;
+}
+
+interface Mark {
+  status: "present" | "absent";
+  markedAt: string;
+  method: AttendanceMethod;
+}
+const ag = globalThis as unknown as { __cmAttendance?: Map<string, Mark> };
+const marks = (ag.__cmAttendance ??= new Map<string, Mark>());
+const markKey = (classId: string, date: string, studentId: string) =>
+  `${classId}|${date}|${studentId}`;
+// Seed: two of today's classes are already marked (matches the dashboard).
+if (marks.size === 0) {
+  const seedMark = (
+    c: string,
+    id: string,
+    status: Mark["status"],
+    time: string,
+    method: AttendanceMethod,
+  ) =>
+    marks.set(markKey(c, "2026-12-16", id), {
+      status,
+      markedAt: `2026-12-16T${time}:00.000Z`,
+      method,
+    });
+  seedMark("grade-9-maths", "TCM-00135", "present", "09:05", "qr");
+  seedMark("grade-10-maths", "TCM-00124", "present", "10:32", "qr");
+  seedMark("grade-10-maths", "TCM-00125", "present", "10:34", "qr");
+  seedMark("grade-10-maths", "TCM-00129", "absent", "10:40", "manual");
+  seedMark("grade-10-maths", "TCM-00134", "present", "10:36", "qr");
+}
+
+function roster(classId: string) {
+  return rows
+    .filter((r) => r.classId === classId && r.enrollment === "active")
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function buildSheet(classId: string, date: string): AttendanceSheet | null {
+  const cls = classRows.find((c) => c.id === classId);
+  if (!cls) return null;
+  const items = roster(classId).map((r) => {
+    const m = marks.get(markKey(classId, date, r.id));
+    return {
+      studentId: r.id,
+      name: r.name,
+      status: (m?.status ?? "unmarked") as AttendanceStatus,
+      markedAt: m?.markedAt ?? null,
+      method: m?.method ?? null,
+    };
+  });
+  const present = items.filter((i) => i.status === "present").length;
+  const absent = items.filter((i) => i.status === "absent").length;
+  return {
+    classId,
+    className: cls.name,
+    date,
+    scheduled: cls.days.includes(weekdayOf(date)),
+    items,
+    summary: {
+      present,
+      absent,
+      unmarked: items.length - present - absent,
+      total: items.length,
+    },
+  };
+}
+
+// ---------- Fees ----------
+interface Pay {
+  paidOn: string;
+  method: PaymentMethod;
+  amount: number;
+  reference: string;
+  receiptNo: string;
+}
+interface Slip {
+  status: "pending" | "approved" | "rejected";
+  fileName: string;
+  uploadedAt: string;
+  rejectReason: string | null;
+}
+const fg = globalThis as unknown as {
+  __cmPays?: Map<string, Pay>;
+  __cmSlips?: Map<string, Slip>;
+  __cmReceipt?: { n: number };
+};
+const pays = (fg.__cmPays ??= new Map<string, Pay>());
+const slips = (fg.__cmSlips ??= new Map<string, Slip>());
+const receiptSeq = (fg.__cmReceipt ??= { n: 4 });
+const feeKey = (month: string, studentId: string) => `${month}|${studentId}`;
+const NO_SLIP = {
+  status: "none" as const,
+  fileName: null,
+  uploadedAt: null,
+  rejectReason: null,
+};
+
+if (pays.size === 0) {
+  const seedPaid: [string, string, PaymentMethod][] = [
+    ["TCM-00124", "2026-12-01", "bank"],
+    ["TCM-00131", "2026-12-02", "cash"],
+    ["TCM-00134", "2026-12-01", "cash"],
+    ["TCM-00136", "2026-12-03", "bank"],
+  ];
+  seedPaid.forEach(([id, paidOn, method], i) => {
+    const r = rows.find((x) => x.id === id)!;
+    const amount = classRows.find((c) => c.id === r.classId)!.monthlyFee;
+    pays.set(feeKey(CURRENT_MONTH, id), {
+      paidOn,
+      method,
+      amount,
+      reference: "",
+      receiptNo: `RCP-202612-${String(i + 1).padStart(4, "0")}`,
+    });
+  });
+  slips.set(feeKey(CURRENT_MONTH, "TCM-00129"), {
+    status: "pending",
+    fileName: "dineth-slip-dec.jpg",
+    uploadedAt: "2026-12-15T14:20:00.000Z",
+    rejectReason: null,
+  });
+  slips.set(feeKey(CURRENT_MONTH, "TCM-00125"), {
+    status: "pending",
+    fileName: "shenali-bank-slip.pdf",
+    uploadedAt: "2026-12-16T08:05:00.000Z",
+    rejectReason: null,
+  });
+}
+
+function feeRecord(r: Row, month: string): FeeRecord | null {
+  if (r.enrollment !== "active") return null;
+  const cls = classRows.find((c) => c.id === r.classId);
+  const base = {
+    id: feeKey(month, r.id),
+    studentId: r.id,
+    studentName: r.name,
+    classId: r.classId,
+    className: cls?.name ?? r.classId,
+    month,
+    amount: cls?.monthlyFee ?? 0,
+  };
+
+  if (month !== CURRENT_MONTH) {
+    // History: every active student is shown as paid (mock).
+    const n = Number(r.id.slice(4));
+    return {
+      ...base,
+      dueDate: `${month}-01`,
+      status: "paid",
+      days: null,
+      paidOn: `${month}-0${1 + (n % 5)}`,
+      method: n % 2 ? "cash" : "bank",
+      reference: "",
+      receiptNo: `RCP-${month.replace("-", "")}-${String(n).padStart(4, "0")}`,
+      slip: NO_SLIP,
+      access: "open",
+      graceLeft: null,
+    };
+  }
+
+  if (r.feeStatus === "not_billed") return null;
+  const status = r.feeStatus; // paid | due | overdue
+  const pay = pays.get(feeKey(month, r.id));
+  const slip = slips.get(feeKey(month, r.id));
+  const a = access(r, cls?.graceDays ?? DEFAULT_GRACE_DAYS);
+  return {
+    ...base,
+    dueDate:
+      status === "paid"
+        ? `${month}-01`
+        : addDays(
+            TODAY_ISO,
+            status === "due" ? (r.feeDays ?? 0) : -(r.feeDays ?? 0),
+          ),
+    status,
+    days: status === "paid" ? null : r.feeDays,
+    paidOn: pay?.paidOn ?? null,
+    method: pay?.method ?? null,
+    reference: pay?.reference ?? "",
+    receiptNo: pay?.receiptNo ?? null,
+    slip: slip
+      ? {
+          status: slip.status,
+          fileName: slip.fileName,
+          uploadedAt: slip.uploadedAt,
+          rejectReason: slip.rejectReason,
+        }
+      : NO_SLIP,
+    access: a.access,
+    graceLeft: a.graceLeft,
+  };
+}
+
+/** Marks the current month paid. Paying restores access immediately (SRS: within 60 s). Partial payments are not supported yet. */
+function applyPayment(
+  r: Row,
+  amount: number,
+  method: PaymentMethod,
+  reference: string,
+): FeeRecord {
+  const key = feeKey(CURRENT_MONTH, r.id);
+  receiptSeq.n += 1;
+  pays.set(key, {
+    paidOn: TODAY_ISO,
+    method,
+    amount,
+    reference,
+    receiptNo: `RCP-${CURRENT_MONTH.replace("-", "")}-${String(receiptSeq.n).padStart(4, "0")}`,
+  });
+  r.feeStatus = "paid";
+  r.feeDays = null;
+  r.graceExtra = 0;
+  const s = slips.get(key);
+  if (s?.status === "pending") s.status = "approved";
+  return feeRecord(r, CURRENT_MONTH)!;
+}
+
+/** Finds a student with an unpaid fee this month, or explains why not. */
+function unpaidTarget(
+  studentId: unknown,
+  month: unknown,
+): { r: Row; rec: FeeRecord } | Invalid | null {
+  const r = rows.find((x) => x.id === studentId);
+  if (!r) return null;
+  if (month !== CURRENT_MONTH) return invalid("month_invalid");
+  const rec = feeRecord(r, CURRENT_MONTH);
+  if (!rec) return invalid("not_billable");
+  if (rec.status === "paid") return invalid("already_paid");
+  return { r, rec };
+}
+
 export const db = {
+  listFees(p: {
+    month: string;
+    q: string;
+    classId: string;
+    status: string;
+    page: number;
+    pageSize: number;
+  }): FeeList | Invalid {
+    if (!FEE_MONTHS.includes(p.month)) return invalid("month_invalid");
+    const all = rows
+      .map((r) => feeRecord(r, p.month))
+      .filter((x): x is FeeRecord => x !== null);
+    const order = { overdue: 0, due: 1, paid: 2 };
+    all.sort(
+      (a, b) =>
+        order[a.status] - order[b.status] ||
+        a.studentName.localeCompare(b.studentName),
+    );
+
+    const q = p.q.trim().toLowerCase();
+    let list = all;
+    if (q)
+      list = list.filter(
+        (f) =>
+          f.studentName.toLowerCase().includes(q) ||
+          f.studentId.toLowerCase().includes(q),
+      );
+    if (p.classId) list = list.filter((f) => f.classId === p.classId);
+    if (p.status === "unpaid") list = list.filter((f) => f.status !== "paid");
+    else if (p.status === "review")
+      list = list.filter((f) => f.slip.status === "pending");
+    else if (p.status) list = list.filter((f) => f.status === p.status);
+
+    const pageSize = Math.min(50, Math.max(1, p.pageSize || 10));
+    const page = Math.max(1, p.page || 1);
+    const unpaid = all.filter((f) => f.status !== "paid");
+    return {
+      items: list.slice((page - 1) * pageSize, page * pageSize),
+      total: list.length,
+      page,
+      pageSize,
+      summary: {
+        collected: all
+          .filter((f) => f.status === "paid")
+          .reduce((s, f) => s + f.amount, 0),
+        outstanding: unpaid.reduce((s, f) => s + f.amount, 0),
+        overdueCount: all.filter((f) => f.status === "overdue").length,
+        slipsToReview: all.filter((f) => f.slip.status === "pending").length,
+      },
+    };
+  },
+
+  recordPayment(
+    input: Partial<RecordPaymentInput> | null,
+  ): FeeRecord | Invalid | null {
+    const t = unpaidTarget(input?.studentId, input?.month);
+    if (t === null || "error" in t) return t;
+    const amount = Number(input?.amount);
+    if (!(amount > 0)) return invalid("amount_invalid");
+    if (
+      input?.method !== "cash" &&
+      input?.method !== "bank" &&
+      input?.method !== "online"
+    )
+      return invalid("method_invalid");
+    return applyPayment(
+      t.r,
+      amount,
+      input.method,
+      input.reference?.trim() ?? "",
+    );
+  },
+
+  /** The file itself is not stored in the mock; only its name. Real storage comes with the backend. */
+  uploadSlip(
+    input: { studentId?: string; month?: string; fileName?: string } | null,
+  ): FeeRecord | Invalid | null {
+    const t = unpaidTarget(input?.studentId, input?.month);
+    if (t === null || "error" in t) return t;
+    const fileName = input?.fileName?.trim();
+    if (!fileName || fileName.length > 120) return invalid("file_required");
+    slips.set(feeKey(CURRENT_MONTH, t.r.id), {
+      status: "pending",
+      fileName,
+      uploadedAt: new Date().toISOString(),
+      rejectReason: null,
+    });
+    return feeRecord(t.r, CURRENT_MONTH)!;
+  },
+
+  /** Teacher only. Approving records a bank payment and restores access. */
+  reviewSlip(
+    input: {
+      studentId?: string;
+      month?: string;
+      decision?: string;
+      reason?: string;
+    } | null,
+  ): FeeRecord | Invalid | null {
+    const t = unpaidTarget(input?.studentId, input?.month);
+    if (t === null || "error" in t) return t;
+    const slip = slips.get(feeKey(CURRENT_MONTH, t.r.id));
+    if (slip?.status !== "pending") return invalid("no_pending_slip");
+    if (input?.decision === "approve") {
+      const rec = applyPayment(
+        t.r,
+        t.rec.amount,
+        "bank",
+        `Slip: ${slip.fileName}`,
+      );
+      slip.status = "approved";
+      return rec;
+    }
+    if (input?.decision === "reject") {
+      const reason = input.reason?.trim();
+      if (!reason) return invalid("reason_required");
+      slip.status = "rejected";
+      slip.rejectReason = reason;
+      return feeRecord(t.r, CURRENT_MONTH)!;
+    }
+    return invalid("decision_invalid");
+  },
+
+  attendanceSheet(
+    classId: string,
+    date: string,
+  ): AttendanceSheet | Invalid | null {
+    if (!isValidDate(date)) return invalid("date_invalid");
+    return buildSheet(classId, date);
+  },
+
+  // Backend note: assistants may only correct an existing mark within 24h (SRS); teachers always. Enforce server-side.
+  markAttendance(
+    input: Partial<MarkInput> | null,
+  ): AttendanceSheet | Invalid | null {
+    const { classId, date, studentId, status, method } = input ?? {};
+    if (!classId || !classRows.some((c) => c.id === classId)) return null;
+    if (!date || !isValidDate(date)) return invalid("date_invalid");
+    if (!studentId || !roster(classId).some((r) => r.id === studentId))
+      return invalid("not_in_class");
+    if (status !== "present" && status !== "absent" && status !== "unmarked")
+      return invalid("status_invalid");
+    if (method !== "qr" && method !== "manual")
+      return invalid("method_invalid");
+    const k = markKey(classId, date, studentId);
+    if (status === "unmarked") marks.delete(k);
+    else marks.set(k, { status, markedAt: new Date().toISOString(), method });
+    return buildSheet(classId, date);
+  },
+
+  /** Marks every student who has no mark yet as present. Existing marks are kept. */
+  markAllPresent(
+    classId: string,
+    date: string,
+  ): AttendanceSheet | Invalid | null {
+    if (!classRows.some((c) => c.id === classId)) return null;
+    if (!isValidDate(date)) return invalid("date_invalid");
+    const now = new Date().toISOString();
+    for (const r of roster(classId)) {
+      const k = markKey(classId, date, r.id);
+      if (!marks.has(k))
+        marks.set(k, { status: "present", markedAt: now, method: "manual" });
+    }
+    return buildSheet(classId, date);
+  },
+
+  listClasses(): ClassItem[] {
+    return classRows.map(classDto);
+  },
+
+  getClass(id: string): ClassItem | null {
+    const c = classRows.find((x) => x.id === id);
+    return c ? classDto(c) : null;
+  },
+
+  createClass(input: Partial<NewClassInput> | null): ClassItem | Invalid {
+    const v = validateClass(input);
+    if ("error" in v) return v;
+    const row: ClassRow = { id: slugify(v.name), ...v };
+    classRows.push(row);
+    return classDto(row);
+  },
+
+  updateClass(
+    id: string,
+    input: Partial<NewClassInput> | null,
+  ): ClassItem | Invalid | null {
+    const row = classRows.find((x) => x.id === id);
+    if (!row) return null;
+    const v = validateClass(input, id);
+    if ("error" in v) return v;
+    Object.assign(row, v); // the id (slug) never changes, so links stay valid
+    return classDto(row);
+  },
+
   listStudents(p: {
     q: string;
     classId: string;
@@ -258,7 +808,7 @@ export const db = {
     const name = input?.name?.trim();
     const phone = input?.guardianPhone?.replace(/[\s-]/g, "");
     if (!name) return { error: "validation", reason: "name_required" };
-    if (!CLASSES.some((c) => c.id === input?.classId))
+    if (!classRows.some((c) => c.id === input?.classId))
       return { error: "validation", reason: "class_invalid" };
     if (!input?.guardianName?.trim())
       return { error: "validation", reason: "guardian_required" };

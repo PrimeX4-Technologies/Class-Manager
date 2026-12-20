@@ -7,7 +7,6 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { Search, UserPlus } from "lucide-react";
-import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -16,15 +15,12 @@ import { inputClass } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { approveStudent, listStudents } from "@/lib/api/students";
-import { CLASSES } from "@/lib/classes";
 import type { Student } from "@/types";
+import { useClassOptions } from "@/features/classes/useClasses";
 import { AddStudentModal } from "./AddStudentModal";
+import { StudentDetailModal } from "./StudentDetailModal";
 import { AccessPill, EnrollmentPill, FeePill } from "./pills";
 
-const CLASS_FILTER = [
-  { value: "all", label: "All classes" },
-  ...CLASSES.map((c) => ({ value: c.id, label: c.name })),
-];
 const STATUS_FILTER = [
   { value: "all", label: "All statuses" },
   { value: "active", label: "Active" },
@@ -73,6 +69,11 @@ export function StudentsView() {
   const { session } = useAuth();
   const isTeacher = session?.role === "teacher";
   const qc = useQueryClient();
+  const classOptions = useClassOptions();
+  const CLASS_FILTER = [
+    { value: "all", label: "All classes" },
+    ...classOptions,
+  ];
 
   const [q, setQ] = useState("");
   const dq = useDeferredValue(q);
@@ -81,6 +82,7 @@ export function StudentsView() {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(SIZES[0]);
   const [adding, setAdding] = useState(false);
+  const [viewing, setViewing] = useState<Student | null>(null);
 
   const query = useQuery({
     queryKey: ["students", { q: dq, cls, status, page, size }],
@@ -152,8 +154,8 @@ export function StudentsView() {
       </section>
 
       <Card className="overflow-hidden">
-        <div className="grid gap-2 border-b border-line p-3 sm:grid-cols-2 lg:grid-cols-[1fr_200px_200px]">
-          <label className="relative sm:col-span-2 lg:col-span-1">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line p-3">
+          <label className="relative w-full sm:w-72">
             <span className="sr-only">Search students</span>
             <Search
               size={15}
@@ -167,30 +169,51 @@ export function StudentsView() {
                 setQ(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search by name, ID or guardian phone"
+              placeholder="Search name, ID or phone"
               className={`${inputClass} pl-9`}
             />
           </label>
-          <Dropdown
-            id="f-class"
-            aria-label="Filter by class"
-            value={cls}
-            onChange={(v) => {
-              setCls(v);
-              setPage(1);
-            }}
-            options={CLASS_FILTER}
-          />
-          <Dropdown
-            id="f-status"
-            aria-label="Filter by status"
-            value={status}
-            onChange={(v) => {
-              setStatus(v);
-              setPage(1);
-            }}
-            options={STATUS_FILTER}
-          />
+          <div className="flex items-center gap-2 text-[13px] text-muted">
+            <label htmlFor="f-size">Show</label>
+            <Dropdown
+              id="f-size"
+              className="w-[4.5rem]"
+              value={String(size)}
+              onChange={(v) => {
+                setSize(+v);
+                setPage(1);
+              }}
+              options={SIZES.map((n) => ({
+                value: String(n),
+                label: String(n),
+              }))}
+            />
+            <span>entries</span>
+          </div>
+          <div className="grid w-full grid-cols-2 gap-2 sm:ml-auto sm:flex sm:w-auto">
+            <Dropdown
+              id="f-class"
+              aria-label="Filter by class"
+              className="sm:w-44"
+              value={cls}
+              onChange={(v) => {
+                setCls(v);
+                setPage(1);
+              }}
+              options={CLASS_FILTER}
+            />
+            <Dropdown
+              id="f-status"
+              aria-label="Filter by status"
+              className="sm:w-44"
+              value={status}
+              onChange={(v) => {
+                setStatus(v);
+                setPage(1);
+              }}
+              options={STATUS_FILTER}
+            />
+          </div>
         </div>
 
         {query.isPending ? (
@@ -252,24 +275,27 @@ export function StudentsView() {
                     key={s.id}
                     className="border-b border-line last:border-b-0 hover:bg-hover"
                   >
-                    <td className="px-4 py-2.5">
-                      <Link
-                        href={`/students/${s.id}`}
-                        className="text-[13px] font-semibold hover:underline"
+                    <td className="min-w-44 px-4 py-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setViewing(s)}
+                        className="text-left text-[13px] font-semibold hover:underline"
                       >
                         {s.name}
-                      </Link>
+                      </button>
                       <div className="text-xs text-muted">{s.id}</div>
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
                       {s.guardianPhone}
                       {s.phoneVerified && (
-                        <span className="ml-1.5 text-xs font-semibold text-ok">
+                        <div className="text-xs font-semibold text-ok">
                           ✓ Verified
-                        </span>
+                        </div>
                       )}
                     </td>
-                    <td className="px-4 py-2.5 text-[13px]">{s.className}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                      {s.className}
+                    </td>
                     <td className="px-4 py-2.5">
                       <EnrollmentPill status={s.enrollment} />
                     </td>
@@ -282,12 +308,13 @@ export function StudentsView() {
                     <td className="px-4 py-2.5 text-right">
                       <div className="flex items-center justify-end gap-2">
                         {action(s)}
-                        <Link
-                          href={`/students/${s.id}`}
+                        <button
+                          type="button"
+                          onClick={() => setViewing(s)}
                           className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-muted hover:bg-hover"
                         >
                           View
-                        </Link>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -305,14 +332,18 @@ export function StudentsView() {
                   className="space-y-2 border-b border-line px-4 py-3 last:border-b-0"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <Link href={`/students/${s.id}`} className="min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setViewing(s)}
+                      className="min-w-0 text-left"
+                    >
                       <div className="break-words text-[14px] font-semibold">
                         {s.name}
                       </div>
                       <div className="text-xs text-muted">
                         {s.id} · {s.className}
                       </div>
-                    </Link>
+                    </button>
                     {action(s)}
                   </div>
                   <div className="text-[13px] text-muted">
@@ -339,18 +370,14 @@ export function StudentsView() {
             page={page}
             pageSize={size}
             total={data.total}
-            sizes={SIZES}
             noun="students"
             onPage={setPage}
-            onSize={(n) => {
-              setSize(n);
-              setPage(1);
-            }}
           />
         )}
       </Card>
 
       <AddStudentModal open={adding} onClose={() => setAdding(false)} />
+      <StudentDetailModal student={viewing} onClose={() => setViewing(null)} />
     </div>
   );
 }

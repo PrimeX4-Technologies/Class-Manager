@@ -1,15 +1,16 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Bell, LogOut, Search } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { useSignOut } from "@/features/auth/useSignOut";
 import { Button } from "@/components/ui/Button";
 import { titleFor } from "./nav";
 
 export function Topbar() {
   const path = usePathname();
-  const router = useRouter();
-  const { session, logout } = useAuth();
+  const { session } = useAuth();
+  const signOut = useSignOut();
   const initials = (session?.name ?? "")
     .split(" ")
     .map((p) => p[0])
@@ -45,14 +46,13 @@ export function Topbar() {
         <span className="flex size-9 items-center justify-center rounded-full bg-brand-soft text-xs font-bold text-brand-dark">
           {initials}
         </span>
+        {/* Mobile only. On desktop, Sign out lives at the bottom of the sidebar. */}
         <Button
           variant="ghost"
           size="sm"
           aria-label="Sign out"
-          onClick={() => {
-            logout();
-            router.replace("/login");
-          }}
+          className="md:hidden"
+          onClick={signOut}
         >
           <LogOut size={15} aria-hidden />
           <span className="hidden sm:inline">Sign out</span>

@@ -5,6 +5,7 @@ export const TODAY = "Wednesday, 16 Dec 2026";
 
 export interface ClassSession {
   id: string;
+  classId: string; // slug, links to /attendance?class=
   name: string;
   time: string;
   room: string;
@@ -15,6 +16,7 @@ export interface ClassSession {
 export const SESSIONS: ClassSession[] = [
   {
     id: "c1",
+    classId: "grade-9-maths",
     name: "Grade 9 Maths",
     time: "2:30–3:45 PM",
     room: "Hall A",
@@ -23,6 +25,7 @@ export const SESSIONS: ClassSession[] = [
   },
   {
     id: "c2",
+    classId: "grade-10-maths",
     name: "Grade 10 Maths",
     time: "4:00–5:30 PM",
     room: "Hall A",
@@ -31,6 +34,7 @@ export const SESSIONS: ClassSession[] = [
   },
   {
     id: "c3",
+    classId: "grade-11-maths",
     name: "Grade 11 Maths",
     time: "5:45–7:15 PM",
     room: "Hall B",
@@ -39,6 +43,7 @@ export const SESSIONS: ClassSession[] = [
   },
   {
     id: "c4",
+    classId: "grade-10-science",
     name: "Grade 10 Science",
     time: "7:30–9:00 PM",
     room: "Lab 1",
