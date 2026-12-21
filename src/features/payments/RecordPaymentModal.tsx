@@ -99,7 +99,7 @@ function Flow({
     if (Object.keys(er).length === 0)
       save.mutate({
         studentId,
-        month: CURRENT_MONTH,
+        month: record?.month ?? CURRENT_MONTH, // an overdue fee can be from an earlier month
         amount: Number(amount),
         method,
         reference,
