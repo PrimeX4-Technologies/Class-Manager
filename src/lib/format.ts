@@ -60,3 +60,10 @@ export function formatMonth(ym: string) {
   const [y, m] = ym.split("-").map(Number);
   return `${MONTH_LONG[m - 1]} ${y}`;
 }
+
+/** 3000 -> "3,000.00" (receipts show cents) */
+export const formatAmount = (n: number) =>
+  n.toLocaleString("en-LK", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });

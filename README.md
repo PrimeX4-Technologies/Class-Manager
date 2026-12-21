@@ -29,6 +29,7 @@ Errors use the SRS shape `{ "error": "...", "reason": "..." }`.
 - `/classes` (search, pagination, add and edit class with per-class fee and grace period) and `/classes/[slug]` (overview and students tabs)
 - `/attendance` (pick class and date, scan or type a student ID, manual Present/Absent, mark all present; opened from the dashboard with `?class=&date=`)
 - `/fees` (monthly dues with month, class and status filters, record payment, bank slip upload and teacher review, grace extension, printable receipts)
+- Receipts print in thermal style (80 mm by default). The header (name, address, phone, logo), footer and paper width come from the shop profile at `GET/PATCH /api/settings/shop`, which the Settings page will edit
 - Other routes show a "not built yet" placeholder
 
 ## Structure

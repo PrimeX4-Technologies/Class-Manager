@@ -7,6 +7,7 @@ import {
   weekdayOf,
 } from "@/lib/dates";
 import {
+  RECEIPT_WIDTHS,
   WEEKDAYS,
   type AccessState,
   type FeeList,
@@ -16,6 +17,7 @@ import {
   type AttendanceMethod,
   type AttendanceSheet,
   type AttendanceStatus,
+  type ShopProfile,
   type MarkInput,
   type ClassItem,
   type EnrollmentStatus,
@@ -402,6 +404,18 @@ function buildSheet(classId: string, date: string): AttendanceSheet | null {
   };
 }
 
+// ---------- Shop profile (receipt header) ----------
+const sg = globalThis as unknown as { __cmShop?: ShopProfile };
+// SAMPLE details. The real values are entered on the Settings page.
+const shop: ShopProfile = (sg.__cmShop ??= {
+  name: "Glow Tuition",
+  address: "123 Main Street, Colombo",
+  phone: "011 234 5678",
+  logoUrl: null,
+  receiptFooter: "Thank you!",
+  receiptWidthMm: 80,
+});
+
 // ---------- Fees ----------
 interface Pay {
   paidOn: string;
@@ -567,6 +581,57 @@ function unpaidTarget(
 }
 
 export const db = {
+  getShop(): ShopProfile {
+    return { ...shop };
+  },
+
+  /** Teacher only. Only the fields sent are changed. */
+  updateShop(input: Partial<ShopProfile> | null): ShopProfile | Invalid {
+    const next = { ...shop };
+    const text = (v: unknown, max: number, required = false) =>
+      typeof v === "string" && v.trim().length <= max && (!required || v.trim())
+        ? v.trim()
+        : null;
+    if (input?.name !== undefined) {
+      const v = text(input.name, 60, true);
+      if (v === null) return invalid("name_invalid");
+      next.name = v;
+    }
+    if (input?.address !== undefined) {
+      const v = text(input.address, 120);
+      if (v === null) return invalid("address_invalid");
+      next.address = v;
+    }
+    if (input?.phone !== undefined) {
+      const v = text(input.phone, 30);
+      if (v === null) return invalid("phone_invalid");
+      next.phone = v;
+    }
+    if (input?.receiptFooter !== undefined) {
+      const v = text(input.receiptFooter, 120);
+      if (v === null) return invalid("footer_invalid");
+      next.receiptFooter = v;
+    }
+    if (input?.receiptWidthMm !== undefined) {
+      if (!(RECEIPT_WIDTHS as readonly number[]).includes(input.receiptWidthMm))
+        return invalid("width_invalid");
+      next.receiptWidthMm = input.receiptWidthMm;
+    }
+    if (input?.logoUrl !== undefined) {
+      const u = input.logoUrl;
+      if (u === null || u === "") next.logoUrl = null;
+      else if (
+        typeof u === "string" &&
+        u.length <= 300 &&
+        /^(https:\/\/|\/)/.test(u)
+      )
+        next.logoUrl = u;
+      else return invalid("logo_invalid");
+    }
+    Object.assign(shop, next);
+    return { ...shop };
+  },
+
   listFees(p: {
     month: string;
     q: string;
