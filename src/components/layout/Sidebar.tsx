@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { HelpCircle, LogOut } from "lucide-react";
 import { useSignOut } from "@/features/auth/useSignOut";
+import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/cn";
 import { ADMIN_NAV, MAIN_NAV, type NavItem } from "./nav";
 
@@ -22,9 +23,9 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
       <Icon size={16} aria-hidden />
       {item.label}
       {item.badge ? (
-        <span className="ml-auto rounded-full bg-danger-soft px-1.5 py-0.5 text-[11px] font-bold text-danger">
+        <Badge tone="danger" className="ml-auto">
           {item.badge}
-        </span>
+        </Badge>
       ) : null}
     </Link>
   );

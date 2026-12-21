@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Search } from "lucide-react";
+import { Eye, Pencil, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -58,8 +58,12 @@ export function ClassesView() {
 
   const edit = (c: ClassItem) =>
     isTeacher ? (
-      <Button size="sm" onClick={() => setForm({ open: true, cls: c })}>
-        Edit
+      <Button
+        size="sm"
+        aria-label={`Edit ${c.name}`}
+        onClick={() => setForm({ open: true, cls: c })}
+      >
+        <Pencil size={14} aria-hidden /> Edit
       </Button>
     ) : null;
 
@@ -195,13 +199,14 @@ export function ClassesView() {
                     <td className="px-4 py-2.5">
                       <div className="flex items-center justify-end gap-2">
                         {edit(c)}
-                        <button
-                          type="button"
+                        <Button
+                          size="sm"
+                          variant="soft"
+                          aria-label={`View ${c.name}`}
                           onClick={() => setViewing(c)}
-                          className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-muted hover:bg-hover"
                         >
-                          View
-                        </button>
+                          <Eye size={14} aria-hidden /> View
+                        </Button>
                       </div>
                     </td>
                   </tr>

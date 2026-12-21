@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { Pencil } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import {
   Modal,
@@ -45,7 +46,9 @@ function Flow({
       </ModalBody>
       <ModalFooter>
         {session?.role === "teacher" && (
-          <Button onClick={() => onEdit(c)}>Edit class</Button>
+          <Button onClick={() => onEdit(c)}>
+            <Pencil size={14} aria-hidden /> Edit class
+          </Button>
         )}
         <Button onClick={onClose}>Close</Button>
       </ModalFooter>

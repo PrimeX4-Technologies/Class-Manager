@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -71,7 +71,9 @@ export function ClassDetail({ slug }: { slug: string }) {
           </p>
         </div>
         {session?.role === "teacher" && (
-          <Button onClick={() => setEditing(true)}>Edit class</Button>
+          <Button onClick={() => setEditing(true)}>
+            <Pencil size={14} aria-hidden /> Edit class
+          </Button>
         )}
       </div>
 

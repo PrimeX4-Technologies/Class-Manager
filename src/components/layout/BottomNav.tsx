@@ -4,6 +4,7 @@ import { Ellipsis } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Badge } from "@/components/ui/Badge";
 import { Modal, ModalBody, ModalHeader } from "@/components/ui/Modal";
 import { cn } from "@/lib/cn";
 import { ALL_NAV } from "./nav";
@@ -63,10 +64,14 @@ export function BottomNav() {
               <span className="relative">
                 <Icon size={18} aria-hidden />
                 {n.badge ? (
-                  <span className="absolute -right-3 -top-1.5 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-bold leading-4 text-white">
+                  <Badge
+                    tone="danger"
+                    solid
+                    className="absolute -right-3.5 -top-2 !min-w-4 !px-1 !text-[10px]"
+                  >
                     {n.badge}
                     <span className="sr-only"> overdue</span>
-                  </span>
+                  </Badge>
                 ) : null}
               </span>
               <span className="max-w-full truncate">{n.short}</span>
@@ -117,9 +122,9 @@ export function BottomNav() {
                     <Icon size={18} aria-hidden className="text-muted" />
                     {n.label}
                     {n.badge ? (
-                      <span className="ml-auto rounded-full bg-danger-soft px-2 py-0.5 text-xs font-bold text-danger">
+                      <Badge tone="danger" className="ml-auto">
                         {n.badge}
-                      </span>
+                      </Badge>
                     ) : null}
                   </Link>
                 </li>
