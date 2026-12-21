@@ -161,3 +161,16 @@ export interface RecordPaymentInput {
   method: PaymentMethod;
   reference?: string;
 }
+
+/** Paper widths (mm) supported for receipts. 80 mm is the default thermal roll. */
+export const RECEIPT_WIDTHS = [58, 80] as const;
+
+/** Business details printed on receipts. Edited from the Settings page (to be built). */
+export interface ShopProfile {
+  name: string;
+  address: string;
+  phone: string;
+  logoUrl: string | null;
+  receiptFooter: string;
+  receiptWidthMm: number;
+}

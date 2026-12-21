@@ -6,7 +6,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Search, UserPlus } from "lucide-react";
+import { Eye, Search, UserPlus } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -308,13 +308,14 @@ export function StudentsView() {
                     <td className="px-4 py-2.5 text-right">
                       <div className="flex items-center justify-end gap-2">
                         {action(s)}
-                        <button
-                          type="button"
+                        <Button
+                          size="sm"
+                          variant="soft"
+                          aria-label={`View ${s.name}`}
                           onClick={() => setViewing(s)}
-                          className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-muted hover:bg-hover"
                         >
-                          View
-                        </button>
+                          <Eye size={14} aria-hidden /> View
+                        </Button>
                       </div>
                     </td>
                   </tr>

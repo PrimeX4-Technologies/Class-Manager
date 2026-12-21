@@ -99,7 +99,7 @@ function Flow({
     if (Object.keys(er).length === 0)
       save.mutate({
         studentId,
-        month: CURRENT_MONTH,
+        month: record?.month ?? CURRENT_MONTH, // an overdue fee can be from an earlier month
         amount: Number(amount),
         method,
         reference,
@@ -145,6 +145,7 @@ function Flow({
           <Field label="Student" htmlFor="pay-student" error={errors.student}>
             <Dropdown
               id="pay-student"
+              fullWidth
               value={pickedId}
               onChange={pick}
               options={options}
@@ -179,6 +180,7 @@ function Flow({
           <Field label="Method" htmlFor="pay-method">
             <Dropdown
               id="pay-method"
+              fullWidth
               value={method}
               onChange={(v) => setMethod(v as PaymentMethod)}
               options={METHOD_OPTIONS}

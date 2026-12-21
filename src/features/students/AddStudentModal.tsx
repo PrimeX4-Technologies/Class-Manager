@@ -151,6 +151,7 @@ function Flow({ onClose }: { onClose: () => void }) {
         <Field label="Class" htmlFor="st-class" error={errors.cls}>
           <Dropdown
             id="st-class"
+            fullWidth
             value={cls}
             onChange={setCls}
             options={classOptions}

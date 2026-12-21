@@ -1,13 +1,14 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { ActionMenu, type MenuItem } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { inputClass } from "@/components/ui/Field";
+import { MonthPicker } from "@/components/ui/MonthPicker";
 import { Pagination } from "@/components/ui/Pagination";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useClassOptions } from "@/features/classes/useClasses";
@@ -27,10 +28,8 @@ import {
 import { FeeStatusPill, SlipPill } from "./pills";
 
 const SIZES = [10, 25, 50];
-const MONTH_OPTIONS = FEE_MONTHS.map((m) => ({
-  value: m,
-  label: formatMonth(m),
-}));
+const MIN_MONTH = FEE_MONTHS[FEE_MONTHS.length - 1]; // FEE_MONTHS is newest first
+const MAX_MONTH = FEE_MONTHS[0];
 const STATUS_FILTER = [
   { value: "all", label: "All statuses" },
   { value: "unpaid", label: "Unpaid" },
@@ -112,6 +111,7 @@ export function FeesView() {
   const data = query.data;
   const items = data?.items ?? [];
   const filtered = dq !== "" || cls !== "all" || status !== "all";
+  const hasFilters = q !== "" || cls !== "all" || status !== "all"; // drives the "Clear" button
   const isCurrent = month === CURRENT_MONTH;
 
   function reset() {
@@ -261,16 +261,17 @@ export function FeesView() {
             <span>entries</span>
           </div>
           <div className="grid w-full grid-cols-1 gap-2 sm:ml-auto sm:flex sm:w-auto">
-            <Dropdown
+            <MonthPicker
               id="fee-month"
               aria-label="Fee month"
-              className="sm:w-40"
+              className="sm:w-44"
               value={month}
+              min={MIN_MONTH}
+              max={MAX_MONTH}
               onChange={(v) => {
                 setMonth(v);
                 setPage(1);
               }}
-              options={MONTH_OPTIONS}
             />
             <Dropdown
               id="fee-class"
@@ -286,17 +287,26 @@ export function FeesView() {
                 ...classOptions,
               ]}
             />
-            <Dropdown
-              id="fee-status"
-              aria-label="Filter by status"
-              className="sm:w-40"
-              value={status}
-              onChange={(v) => {
-                setStatus(v);
-                setPage(1);
-              }}
-              options={STATUS_FILTER}
-            />
+            <div className="flex gap-2">
+              <Dropdown
+                id="fee-status"
+                aria-label="Filter by status"
+                className="min-w-0 flex-1 sm:w-40 sm:flex-none"
+                value={status}
+                onChange={(v) => {
+                  setStatus(v);
+                  setPage(1);
+                }}
+                options={STATUS_FILTER}
+              />
+              <Button
+                aria-label="Clear all filters"
+                disabled={!hasFilters}
+                onClick={reset}
+              >
+                <X size={14} aria-hidden /> Clear
+              </Button>
+            </div>
           </div>
         </div>
 

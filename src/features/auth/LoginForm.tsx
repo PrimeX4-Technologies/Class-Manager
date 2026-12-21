@@ -75,6 +75,7 @@ export function LoginForm() {
           <Field label="Demo: sign in as" htmlFor="role">
             <Dropdown
               id="role"
+              fullWidth
               value={role}
               onChange={(v) => setRole(v as SessionRole)}
               options={[

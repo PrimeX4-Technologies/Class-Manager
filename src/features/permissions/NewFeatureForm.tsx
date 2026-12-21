@@ -51,6 +51,7 @@ export function NewFeatureForm({
         <Field label="Group" htmlFor="nf-group">
           <Dropdown
             id="nf-group"
+            fullWidth
             value={group}
             onChange={(v) => setGroup(v as FeatureGroup)}
             options={GROUPS.map((g) => ({ value: g, label: g }))}

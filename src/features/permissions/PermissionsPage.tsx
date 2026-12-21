@@ -87,7 +87,7 @@ export function PermissionsPage() {
 
   return (
     <div className="space-y-4">
-      <Card className="grid gap-3 p-4 sm:grid-cols-2">
+      <Card className="flex flex-wrap items-start gap-3 p-4">
         <Field label="Role" htmlFor="role">
           <Dropdown
             id="role"

@@ -1,8 +1,8 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { FileText } from "lucide-react";
-import { useState } from "react";
+import { FileText, Printer } from "lucide-react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { DetailList } from "@/components/ui/DetailList";
 import { Dropdown } from "@/components/ui/Dropdown";
@@ -14,10 +14,12 @@ import {
   ModalHeader,
 } from "@/components/ui/Modal";
 import { AccessPill } from "@/features/students/pills";
-import { METHOD_LABEL, reviewSlip, uploadSlip } from "@/lib/api/fees";
+import { reviewSlip, uploadSlip } from "@/lib/api/fees";
 import { extendGrace } from "@/lib/api/students";
-import { formatDate, formatMonth, formatRs } from "@/lib/format";
+import { formatMonth, formatRs } from "@/lib/format";
 import type { FeeRecord } from "@/types";
+import { useShopProfile } from "@/features/settings/useShopProfile";
+import { ReceiptPaper, printReceipt } from "./ReceiptPaper";
 import { useRefreshFees } from "./useRefreshFees";
 
 interface Props {
@@ -277,6 +279,7 @@ function GraceFlow({ rec, onClose }: { rec: FeeRecord; onClose: () => void }) {
         <Field label="Extend by" htmlFor="grace-days">
           <Dropdown
             id="grace-days"
+            fullWidth
             value={days}
             onChange={setDays}
             options={GRACE_OPTIONS}
@@ -321,32 +324,6 @@ export function ExtendGraceModal({ rec, onClose }: Props) {
 }
 
 /* ---------- Receipt ---------- */
-const esc = (s: string) =>
-  s.replace(
-    /[&<>"]/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!,
-  );
-
-function printReceipt(r: FeeRecord) {
-  const w = window.open("", "_blank", "width=480,height=640");
-  if (!w) return false;
-  const row = (k: string, v: string) =>
-    `<tr><td style="padding:6px 0;color:#6b7280">${k}</td><td style="padding:6px 0;text-align:right;font-weight:600">${esc(v)}</td></tr>`;
-  w.document
-    .write(`<!doctype html><title>Receipt ${esc(r.receiptNo ?? "")}</title>
-<body style="font-family:Arial,sans-serif;padding:28px;color:#111827">
-<h2 style="margin:0">Glow Tuition</h2><p style="margin:4px 0 18px;color:#6b7280">Payment receipt</p>
-<table style="width:100%;border-collapse:collapse;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb">
-${row("Receipt no.", r.receiptNo ?? "")}${row("Date", r.paidOn ? formatDate(r.paidOn) : "")}${row("Student", `${r.studentName} (${r.studentId})`)}
-${row("Class", r.className)}${row("Fee month", formatMonth(r.month))}${row("Method", r.method ? METHOD_LABEL[r.method] : "")}
-${r.reference ? row("Reference", r.reference) : ""}${row("Amount paid", formatRs(r.amount))}</table>
-<p style="margin-top:18px;color:#6b7280">Thank you.</p></body>`);
-  w.document.close();
-  w.focus();
-  w.print();
-  return true;
-}
-
 function ReceiptFlow({
   rec,
   onClose,
@@ -354,7 +331,10 @@ function ReceiptFlow({
   rec: FeeRecord;
   onClose: () => void;
 }) {
+  const shop = useShopProfile();
+  const paper = useRef<HTMLDivElement>(null);
   const [blocked, setBlocked] = useState(false);
+
   return (
     <>
       <ModalHeader
@@ -363,21 +343,23 @@ function ReceiptFlow({
         onClose={onClose}
       />
       <ModalBody>
-        <div className="-mx-4 -my-2">
-          <DetailList
-            rows={[
-              ["Student", `${rec.studentName} (${rec.studentId})`],
-              ["Class", rec.className],
-              ["Fee month", formatMonth(rec.month)],
-              ["Paid on", rec.paidOn ? formatDate(rec.paidOn) : "–"],
-              ["Method", rec.method ? METHOD_LABEL[rec.method] : "–"],
-              ...(rec.reference
-                ? ([["Reference", rec.reference]] as [string, string][])
-                : []),
-              ["Amount paid", formatRs(rec.amount)],
-            ]}
+        {shop.isPending ? (
+          <div
+            aria-busy="true"
+            className="h-64 animate-pulse rounded-lg bg-hover"
           />
-        </div>
+        ) : shop.isError ? (
+          <div role="alert" className="py-6 text-center">
+            <p className="font-semibold">Could not load the receipt details.</p>
+            <Button className="mt-3" onClick={() => shop.refetch()}>
+              Retry
+            </Button>
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-lg bg-hover p-3">
+            <ReceiptPaper rec={rec} shop={shop.data} paperRef={paper} />
+          </div>
+        )}
         {blocked && (
           <p
             role="alert"
@@ -392,9 +374,14 @@ function ReceiptFlow({
         <Button onClick={onClose}>Close</Button>
         <Button
           variant="primary"
-          onClick={() => setBlocked(!printReceipt(rec))}
+          disabled={!shop.data}
+          onClick={() =>
+            paper.current &&
+            shop.data &&
+            setBlocked(!printReceipt(paper.current, shop.data.receiptWidthMm))
+          }
         >
-          Print receipt
+          <Printer size={15} aria-hidden /> Print receipt
         </Button>
       </ModalFooter>
     </>
