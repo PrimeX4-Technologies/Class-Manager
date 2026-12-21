@@ -1,6 +1,11 @@
 "use client";
 
-import { keepPreviousData, useQueries } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQueries,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { Search, X } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { ActionMenu, type MenuItem } from "@/components/ui/ActionMenu";
@@ -20,6 +25,7 @@ import { SlipPill } from "@/features/fees/pills";
 import { RecordPaymentModal } from "@/features/payments/RecordPaymentModal";
 import { AccessPill } from "@/features/students/pills";
 import { listFees } from "@/lib/api/fees";
+import { remindStudent } from "@/lib/api/messages";
 import { cn } from "@/lib/cn";
 import { FEE_MONTHS } from "@/lib/dates";
 import { formatMonth, formatRs } from "@/lib/format";
@@ -90,6 +96,30 @@ export function OverdueView() {
   const [modal, setModal] = useState<ModalState>(null);
   const close = () => setModal(null);
 
+  const qc = useQueryClient();
+  const [notice, setNotice] = useState<{
+    tone: "ok" | "danger";
+    text: string;
+  } | null>(null);
+  const remind = useMutation({
+    mutationFn: (rec: FeeRecord) =>
+      remindStudent({ studentId: rec.studentId, month: rec.month }),
+    onSuccess: (m) => {
+      qc.invalidateQueries({ queryKey: ["messages"] });
+      setNotice({
+        tone: "ok",
+        text: `Reminder sent to ${m.guardianName} (${m.guardianPhone}) about ${m.studentName}.`,
+      });
+    },
+    onError: (e) =>
+      setNotice({
+        tone: "danger",
+        text: e.message.startsWith("template_disabled")
+          ? "Fee reminders are turned off. Turn them on under Messages > Templates."
+          : `Could not send the reminder (${e.message}). Please try again.`,
+      }),
+  });
+
   // A student can be overdue for more than one month, so every billable month is queried and merged.
   const results = useQueries({
     queries: FEE_MONTHS.map((month) => ({
@@ -148,6 +178,13 @@ export function OverdueView() {
   } {
     const go = (type: "pay" | "upload" | "review" | "grace") => () =>
       setModal({ type, rec });
+    const remindItem: MenuItem = {
+      label: "Send reminder",
+      onSelect: () => {
+        setNotice(null);
+        remind.mutate(rec);
+      },
+    };
     const canUpload =
       rec.slip.status === "none" || rec.slip.status === "rejected";
     if (!isTeacher)
@@ -155,13 +192,14 @@ export function OverdueView() {
         primary: canUpload
           ? { label: "Upload slip", variant: "secondary", run: go("upload") }
           : null,
-        menu: [],
+        menu: [remindItem],
       };
     const reviewing = rec.slip.status === "pending";
     const menu: MenuItem[] = [];
     if (reviewing) menu.push({ label: "Record payment", onSelect: go("pay") });
     if (canUpload) menu.push({ label: "Upload slip", onSelect: go("upload") });
     menu.push({ label: "Extend grace", onSelect: go("grace") });
+    menu.push(remindItem);
     return {
       primary: reviewing
         ? { label: "Review slip", variant: "primary", run: go("review") }
@@ -197,6 +235,21 @@ export function OverdueView() {
         Students with unpaid fees past the due date. Access locks after each
         class&rsquo;s grace period.
       </p>
+
+      <div role="status" aria-live="polite">
+        {notice && (
+          <p
+            className={cn(
+              "rounded-lg px-3.5 py-2.5 text-[13px] font-semibold",
+              notice.tone === "ok"
+                ? "bg-ok-soft text-ok"
+                : "bg-danger-soft text-danger",
+            )}
+          >
+            {notice.text}
+          </p>
+        )}
+      </div>
 
       <section
         aria-label="Summary"
