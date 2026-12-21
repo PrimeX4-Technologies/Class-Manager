@@ -279,6 +279,7 @@ function GraceFlow({ rec, onClose }: { rec: FeeRecord; onClose: () => void }) {
         <Field label="Extend by" htmlFor="grace-days">
           <Dropdown
             id="grace-days"
+            fullWidth
             value={days}
             onChange={setDays}
             options={GRACE_OPTIONS}

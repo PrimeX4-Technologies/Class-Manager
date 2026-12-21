@@ -10,6 +10,11 @@ export interface Option {
   label: string;
 }
 
+/** inputClass without its w-full: the dropdown sizes itself (see below). */
+const BASE = inputClass.replace(/\bw-full\b/, "").trim();
+/** Callers that pass their own width class (w-44, sm:w-40...) keep that width. */
+const HAS_WIDTH = /(^|\s)(?:[a-z0-9]+:)*w-/;
+
 interface Props {
   id: string;
   value: string;
@@ -20,6 +25,8 @@ interface Props {
   disabled?: boolean;
   "aria-label"?: string;
   invalid?: boolean;
+  /** Stretch to the width of the parent. Use for fields inside forms and modals. */
+  fullWidth?: boolean;
 }
 
 interface Pos {
@@ -44,6 +51,7 @@ export function Dropdown({
   className,
   disabled,
   invalid,
+  fullWidth,
   ...rest
 }: Props) {
   const [open, setOpen] = useState(false);
@@ -53,6 +61,8 @@ export function Dropdown({
   const list = useRef<HTMLUListElement>(null);
   const listId = useId();
   const selected = options.find((o) => o.value === value);
+  // Default: the button is as wide as its longest option, so it never jumps and never fills the row.
+  const fit = !fullWidth && !HAS_WIDTH.test(className ?? "");
 
   function show() {
     const r = btn.current!.getBoundingClientRect();
@@ -173,15 +183,33 @@ export function Dropdown({
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={onKeyDown}
         className={cn(
-          inputClass,
+          BASE,
+          fit ? "w-fit max-w-full" : "w-full",
           "flex items-center justify-between gap-2 text-left hover:bg-hover disabled:opacity-50",
           open && "border-brand",
           invalid && "border-danger",
           className,
         )}
       >
-        <span className={cn("truncate", !selected && "text-muted")}>
-          {selected ? selected.label : placeholder}
+        <span className="grid min-w-0 flex-1">
+          <span
+            className={cn(
+              "col-start-1 row-start-1 truncate",
+              !selected && "text-muted",
+            )}
+          >
+            {selected ? selected.label : placeholder}
+          </span>
+          {fit &&
+            [placeholder, ...options.map((o) => o.label)].map((l, i) => (
+              <span
+                key={i}
+                aria-hidden
+                className="invisible col-start-1 row-start-1 h-0 overflow-hidden whitespace-nowrap"
+              >
+                {l}
+              </span>
+            ))}
         </span>
         <ChevronDown
           size={16}

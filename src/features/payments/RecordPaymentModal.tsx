@@ -145,6 +145,7 @@ function Flow({
           <Field label="Student" htmlFor="pay-student" error={errors.student}>
             <Dropdown
               id="pay-student"
+              fullWidth
               value={pickedId}
               onChange={pick}
               options={options}
@@ -179,6 +180,7 @@ function Flow({
           <Field label="Method" htmlFor="pay-method">
             <Dropdown
               id="pay-method"
+              fullWidth
               value={method}
               onChange={(v) => setMethod(v as PaymentMethod)}
               options={METHOD_OPTIONS}

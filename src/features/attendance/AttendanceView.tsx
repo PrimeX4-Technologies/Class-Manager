@@ -191,7 +191,7 @@ export function AttendanceView() {
 
   return (
     <div className="space-y-4">
-      <Card className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_200px_auto] lg:items-end">
+      <Card className="flex flex-wrap items-end gap-3 p-4">
         <Field label="Class" htmlFor="at-class">
           <Dropdown
             id="at-class"
@@ -205,23 +205,25 @@ export function AttendanceView() {
             placeholder="Choose a class"
           />
         </Field>
-        <Field label="Date" htmlFor="at-date">
-          <Input
-            id="at-date"
-            type="date"
-            value={date}
-            max={TODAY_ISO}
-            onChange={(e) => {
-              if (isValidDate(e.target.value)) {
-                setDate(e.target.value);
-                setPage(1);
-                setFeedback(null);
-              }
-            }}
-          />
-        </Field>
+        <div className="w-full sm:w-44">
+          <Field label="Date" htmlFor="at-date">
+            <Input
+              id="at-date"
+              type="date"
+              value={date}
+              max={TODAY_ISO}
+              onChange={(e) => {
+                if (isValidDate(e.target.value)) {
+                  setDate(e.target.value);
+                  setPage(1);
+                  setFeedback(null);
+                }
+              }}
+            />
+          </Field>
+        </div>
         <Button
-          className="sm:col-span-2 lg:col-span-1"
+          className="w-full sm:ml-auto sm:w-auto"
           disabled={
             !sameSheet || markAll.isPending || (summary?.unmarked ?? 0) === 0
           }
