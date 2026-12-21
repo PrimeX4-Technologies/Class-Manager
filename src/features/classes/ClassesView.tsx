@@ -1,7 +1,6 @@
 "use client";
 
 import { Plus, Search } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -11,6 +10,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { formatRs, formatTimeRange } from "@/lib/format";
 import type { ClassItem } from "@/types";
+import { ClassDetailModal } from "./ClassDetailModal";
 import { ClassFormModal } from "./ClassFormModal";
 import { useClasses } from "./useClasses";
 
@@ -43,6 +43,7 @@ export function ClassesView() {
   const [form, setForm] = useState<{ open: boolean; cls?: ClassItem }>({
     open: false,
   });
+  const [viewing, setViewing] = useState<ClassItem | null>(null);
 
   const all = query.data?.items ?? [];
   const term = q.trim().toLowerCase();
@@ -160,12 +161,13 @@ export function ClassesView() {
                     className="border-b border-line last:border-b-0 hover:bg-hover"
                   >
                     <td className="min-w-44 px-4 py-2.5">
-                      <Link
-                        href={`/classes/${c.id}`}
-                        className="text-[13px] font-semibold hover:underline"
+                      <button
+                        type="button"
+                        onClick={() => setViewing(c)}
+                        className="text-left text-[13px] font-semibold hover:underline"
                       >
                         {c.name}
-                      </Link>
+                      </button>
                       <div className="text-xs text-muted">
                         {c.room || "No room set"}
                       </div>
@@ -193,12 +195,13 @@ export function ClassesView() {
                     <td className="px-4 py-2.5">
                       <div className="flex items-center justify-end gap-2">
                         {edit(c)}
-                        <Link
-                          href={`/classes/${c.id}`}
+                        <button
+                          type="button"
+                          onClick={() => setViewing(c)}
                           className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-muted hover:bg-hover"
                         >
                           View
-                        </Link>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -213,7 +216,11 @@ export function ClassesView() {
                   className="space-y-1.5 border-b border-line px-4 py-3 last:border-b-0"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <Link href={`/classes/${c.id}`} className="min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setViewing(c)}
+                      className="min-w-0 text-left"
+                    >
                       <div className="break-words text-[14px] font-semibold">
                         {c.name}
                       </div>
@@ -221,7 +228,7 @@ export function ClassesView() {
                         {c.days.join(", ")} ·{" "}
                         {formatTimeRange(c.startTime, c.endTime)}
                       </div>
-                    </Link>
+                    </button>
                     {edit(c)}
                   </div>
                   <div className="text-[13px] text-muted">
@@ -251,6 +258,14 @@ export function ClassesView() {
         )}
       </Card>
 
+      <ClassDetailModal
+        cls={viewing}
+        onClose={() => setViewing(null)}
+        onEdit={(c) => {
+          setViewing(null); // close the view pop-up, then open the edit form
+          setForm({ open: true, cls: c });
+        }}
+      />
       <ClassFormModal
         open={form.open}
         cls={form.cls}

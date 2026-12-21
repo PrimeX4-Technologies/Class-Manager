@@ -10,6 +10,8 @@ interface ModalProps {
   children: React.ReactNode;
   /** Label for screen readers; the visible title is rendered by ModalHeader. */
   label: string;
+  /** "lg" is wider on tablet and desktop, for content with lists. */
+  size?: "md" | "lg";
 }
 
 /**
@@ -17,7 +19,13 @@ interface ModalProps {
  * background inerting come from the browser. Bottom sheet on phones, centred card
  * from 768px up. Children are mounted only while open, so forms reset every time.
  */
-export function Modal({ open, onClose, children, label }: ModalProps) {
+export function Modal({
+  open,
+  onClose,
+  children,
+  label,
+  size = "md",
+}: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -43,7 +51,8 @@ export function Modal({ open, onClose, children, label }: ModalProps) {
       }}
       className={cn(
         "m-0 mt-auto max-h-[92dvh] w-full max-w-none rounded-t-2xl border border-line bg-surface p-0 text-ink backdrop:bg-black/45",
-        "open:flex open:flex-col md:m-auto md:max-w-lg md:rounded-xl",
+        "open:flex open:flex-col md:m-auto md:rounded-xl",
+        size === "lg" ? "md:max-w-2xl" : "md:max-w-lg",
       )}
     >
       {open && children}
