@@ -8,10 +8,13 @@ import {
   useSyncExternalStore,
 } from "react";
 
-export type SessionRole = "teacher" | "assistant";
+export type StaffRole = "teacher" | "assistant";
+export type SessionRole = StaffRole | "student";
 export interface Session {
   name: string;
   role: SessionRole;
+  /** Set for students only (e.g. "TCM-00124"). */
+  studentId?: string;
 }
 
 const KEY = "cm.session";
