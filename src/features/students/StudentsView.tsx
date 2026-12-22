@@ -20,6 +20,8 @@ import { useClassOptions } from "@/features/classes/useClasses";
 import { AddStudentModal } from "./AddStudentModal";
 import { StudentDetailModal } from "./StudentDetailModal";
 import { AccessPill, EnrollmentPill, FeePill } from "./pills";
+import { QrCode } from "lucide-react";
+import { QrSheetModal } from "./QrSheetModal";
 
 const STATUS_FILTER = [
   { value: "all", label: "All statuses" },
@@ -83,6 +85,7 @@ export function StudentsView() {
   const [size, setSize] = useState(SIZES[0]);
   const [adding, setAdding] = useState(false);
   const [viewing, setViewing] = useState<Student | null>(null);
+  const [qrSheet, setQrSheet] = useState(false);
 
   const query = useQuery({
     queryKey: ["students", { q: dq, cls, status, page, size }],
@@ -130,9 +133,14 @@ export function StudentsView() {
         <p className="text-[13px] text-muted">
           Manage enrolments, student records and monthly fees.
         </p>
-        <Button variant="primary" onClick={() => setAdding(true)}>
-          <UserPlus size={15} aria-hidden /> Add student
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => setQrSheet(true)}>
+            <QrCode size={15} aria-hidden /> QR cards
+          </Button>
+          <Button variant="primary" onClick={() => setAdding(true)}>
+            <UserPlus size={15} aria-hidden /> Add student
+          </Button>
+        </div>
       </div>
 
       <section
@@ -385,6 +393,7 @@ export function StudentsView() {
 
       <AddStudentModal open={adding} onClose={() => setAdding(false)} />
       <StudentDetailModal student={viewing} onClose={() => setViewing(null)} />
+      <QrSheetModal open={qrSheet} onClose={() => setQrSheet(false)} />
     </div>
   );
 }
