@@ -20,6 +20,8 @@ import { useClassOptions } from "@/features/classes/useClasses";
 import { AddStudentModal } from "./AddStudentModal";
 import { StudentDetailModal } from "./StudentDetailModal";
 import { AccessPill, EnrollmentPill, FeePill } from "./pills";
+import { QrCode } from "lucide-react";
+import { QrSheetModal } from "./QrSheetModal";
 
 const STATUS_FILTER = [
   { value: "all", label: "All statuses" },
@@ -83,6 +85,7 @@ export function StudentsView() {
   const [size, setSize] = useState(SIZES[0]);
   const [adding, setAdding] = useState(false);
   const [viewing, setViewing] = useState<Student | null>(null);
+  const [qrSheet, setQrSheet] = useState(false);
 
   const query = useQuery({
     queryKey: ["students", { q: dq, cls, status, page, size }],
@@ -130,9 +133,14 @@ export function StudentsView() {
         <p className="text-[13px] text-muted">
           Manage enrolments, student records and monthly fees.
         </p>
-        <Button variant="primary" onClick={() => setAdding(true)}>
-          <UserPlus size={15} aria-hidden /> Add student
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => setQrSheet(true)}>
+            <QrCode size={15} aria-hidden /> QR cards
+          </Button>
+          <Button variant="primary" onClick={() => setAdding(true)}>
+            <UserPlus size={15} aria-hidden /> Add student
+          </Button>
+        </div>
       </div>
 
       <section
@@ -249,83 +257,89 @@ export function StudentsView() {
         ) : (
           <>
             {/* Desktop and tablet: table */}
-            <table className="hidden w-full md:table">
-              <thead>
-                <tr className="border-b border-line bg-hover text-left text-xs font-semibold text-muted">
-                  {[
-                    "Student",
-                    "Guardian phone",
-                    "Class",
-                    "Enrolment",
-                    "Fees",
-                    "Access",
-                    "",
-                  ].map((h) => (
-                    <th key={h} scope="col" className="px-4 py-2 font-semibold">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody
-                className={query.isPlaceholderData ? "opacity-60" : undefined}
-              >
-                {items.map((s) => (
-                  <tr
-                    key={s.id}
-                    className="border-b border-line last:border-b-0 hover:bg-hover"
-                  >
-                    <td className="min-w-44 px-4 py-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setViewing(s)}
-                        className="text-left text-[13px] font-semibold hover:underline"
+            <div className="hidden overflow-x-auto min-[1440px]:block">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-line bg-hover text-left text-xs font-semibold text-muted">
+                    {[
+                      "Student",
+                      "Guardian phone",
+                      "Class",
+                      "Enrolment",
+                      "Fees",
+                      "Access",
+                      "",
+                    ].map((h) => (
+                      <th
+                        key={h}
+                        scope="col"
+                        className="px-4 py-2 font-semibold"
                       >
-                        {s.name}
-                      </button>
-                      <div className="text-xs text-muted">{s.id}</div>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
-                      {s.guardianPhone}
-                      {s.phoneVerified && (
-                        <div className="text-xs font-semibold text-ok">
-                          ✓ Verified
-                        </div>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
-                      {s.className}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <EnrollmentPill status={s.enrollment} />
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <FeePill s={s} />
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <AccessPill s={s} />
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        {action(s)}
-                        <Button
-                          size="sm"
-                          variant="soft"
-                          aria-label={`View ${s.name}`}
-                          onClick={() => setViewing(s)}
-                        >
-                          <Eye size={14} aria-hidden /> View
-                        </Button>
-                      </div>
-                    </td>
+                        {h}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody
+                  className={query.isPlaceholderData ? "opacity-60" : undefined}
+                >
+                  {items.map((s) => (
+                    <tr
+                      key={s.id}
+                      className="border-b border-line last:border-b-0 hover:bg-hover"
+                    >
+                      <td className="min-w-44 px-4 py-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setViewing(s)}
+                          className="text-left text-[13px] font-semibold hover:underline"
+                        >
+                          {s.name}
+                        </button>
+                        <div className="text-xs text-muted">{s.id}</div>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                        {s.guardianPhone}
+                        {s.phoneVerified && (
+                          <div className="text-xs font-semibold text-ok">
+                            ✓ Verified
+                          </div>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                        {s.className}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <EnrollmentPill status={s.enrollment} />
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <FeePill s={s} />
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <AccessPill s={s} />
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          {action(s)}
+                          <Button
+                            size="sm"
+                            variant="soft"
+                            aria-label={`View ${s.name}`}
+                            onClick={() => setViewing(s)}
+                          >
+                            <Eye size={14} aria-hidden /> View
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
             {/* Phone: cards */}
             <ul
-              className={`md:hidden ${query.isPlaceholderData ? "opacity-60" : ""}`}
+              className={`min-[1440px]:hidden ${query.isPlaceholderData ? "opacity-60" : ""}`}
             >
               {items.map((s) => (
                 <li
@@ -379,6 +393,7 @@ export function StudentsView() {
 
       <AddStudentModal open={adding} onClose={() => setAdding(false)} />
       <StudentDetailModal student={viewing} onClose={() => setViewing(null)} />
+      <QrSheetModal open={qrSheet} onClose={() => setQrSheet(false)} />
     </div>
   );
 }

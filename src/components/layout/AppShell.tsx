@@ -12,10 +12,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { session, hydrated } = useAuth();
 
   useEffect(() => {
-    if (hydrated && !session) router.replace("/login");
+    if (!hydrated) return;
+    if (!session) router.replace("/login");
+    else if (session.role === "student") router.replace("/student"); // students use the student portal
   }, [hydrated, session, router]);
 
-  if (!hydrated || !session)
+  if (!hydrated || !session || session.role === "student")
     return <div className="min-h-dvh" aria-busy="true" />;
 
   return (

@@ -141,80 +141,86 @@ export function ClassesView() {
           </div>
         ) : (
           <>
-            <table className="hidden w-full md:table">
-              <thead>
-                <tr className="border-b border-line bg-hover text-left text-xs font-semibold text-muted">
-                  {[
-                    "Class",
-                    "Schedule",
-                    "Monthly fee",
-                    "Grace",
-                    "Students",
-                    "",
-                  ].map((h) => (
-                    <th key={h} scope="col" className="px-4 py-2 font-semibold">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((c) => (
-                  <tr
-                    key={c.id}
-                    className="border-b border-line last:border-b-0 hover:bg-hover"
-                  >
-                    <td className="min-w-44 px-4 py-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setViewing(c)}
-                        className="text-left text-[13px] font-semibold hover:underline"
+            <div className="hidden overflow-x-auto lg:block">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-line bg-hover text-left text-xs font-semibold text-muted">
+                    {[
+                      "Class",
+                      "Schedule",
+                      "Monthly fee",
+                      "Grace",
+                      "Students",
+                      "",
+                    ].map((h) => (
+                      <th
+                        key={h}
+                        scope="col"
+                        className="px-4 py-2 font-semibold"
                       >
-                        {c.name}
-                      </button>
-                      <div className="text-xs text-muted">
-                        {c.room || "No room set"}
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
-                      {c.days.join(", ")}
-                      <div className="text-xs text-muted">
-                        {formatTimeRange(c.startTime, c.endTime)}
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
-                      {formatRs(c.monthlyFee)}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
-                      {c.graceDays} days
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
-                      {c.studentCount}
-                      {c.pendingCount > 0 && (
-                        <div className="text-xs text-warn">
-                          {c.pendingCount} pending
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <div className="flex items-center justify-end gap-2">
-                        {edit(c)}
-                        <Button
-                          size="sm"
-                          variant="soft"
-                          aria-label={`View ${c.name}`}
-                          onClick={() => setViewing(c)}
-                        >
-                          <Eye size={14} aria-hidden /> View
-                        </Button>
-                      </div>
-                    </td>
+                        {h}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {items.map((c) => (
+                    <tr
+                      key={c.id}
+                      className="border-b border-line last:border-b-0 hover:bg-hover"
+                    >
+                      <td className="min-w-44 px-4 py-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setViewing(c)}
+                          className="text-left text-[13px] font-semibold hover:underline"
+                        >
+                          {c.name}
+                        </button>
+                        <div className="text-xs text-muted">
+                          {c.room || "No room set"}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                        {c.days.join(", ")}
+                        <div className="text-xs text-muted">
+                          {formatTimeRange(c.startTime, c.endTime)}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                        {formatRs(c.monthlyFee)}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                        {c.graceDays} days
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                        {c.studentCount}
+                        {c.pendingCount > 0 && (
+                          <div className="text-xs text-warn">
+                            {c.pendingCount} pending
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <div className="flex items-center justify-end gap-2">
+                          {edit(c)}
+                          <Button
+                            size="sm"
+                            variant="soft"
+                            aria-label={`View ${c.name}`}
+                            onClick={() => setViewing(c)}
+                          >
+                            <Eye size={14} aria-hidden /> View
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-            <ul className="md:hidden">
+            <ul className="lg:hidden">
               {items.map((c) => (
                 <li
                   key={c.id}

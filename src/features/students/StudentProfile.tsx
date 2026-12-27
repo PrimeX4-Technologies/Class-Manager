@@ -9,6 +9,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { ApiError } from "@/lib/api/client";
 import { approveStudent, getStudent } from "@/lib/api/students";
 import { StudentDetailsList } from "./StudentDetails";
+import { StudentQrCard } from "./StudentQrCard";
 
 /** Full-page profile at /students/[id] (direct link). The list uses the quick-view modal instead. */
 export function StudentProfile({ id }: { id: string }) {
@@ -83,8 +84,15 @@ export function StudentProfile({ id }: { id: string }) {
         <CardHeader title="Details" />
         <StudentDetailsList s={s} />
       </Card>
+      <Card>
+        <CardHeader
+          title="QR card"
+          hint="Scanned at the door to mark attendance."
+        />
+        <StudentQrCard student={s} />
+      </Card>
       <p className="text-[13px] text-muted">
-        QR card, fee history and attendance history are built in the next step.
+        Fee history and attendance history are built in the next step.
       </p>
     </div>
   );
