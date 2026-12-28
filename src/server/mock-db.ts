@@ -33,6 +33,8 @@ import {
  * REPLACE with PostgreSQL queries when the backend is built; the handlers and
  * the response shapes should stay the same.
  */
+import type { MyFee, MySession } from "@/types/student";
+
 const DEFAULT_GRACE_DAYS = 7; // default grace period (SRS FR-C7)
 
 interface Row {
@@ -366,6 +368,18 @@ if (marks.size === 0) {
   seedMark("grade-10-maths", "TCM-00125", "present", "10:34", "qr");
   seedMark("grade-10-maths", "TCM-00129", "absent", "10:40", "manual");
   seedMark("grade-10-maths", "TCM-00134", "present", "10:36", "qr");
+  // Earlier sessions, so the student Attendance tab has some history.
+  for (const [date, status] of [
+    ["2026-12-02", "present"],
+    ["2026-12-05", "present"],
+    ["2026-12-09", "absent"],
+    ["2026-12-12", "present"],
+  ] as const)
+    marks.set(markKey("grade-10-maths", date, "TCM-00124"), {
+      status,
+      markedAt: `${date}T10:32:00.000Z`,
+      method: status === "present" ? "qr" : "manual",
+    });
 }
 
 function roster(classId: string) {
@@ -581,6 +595,43 @@ function unpaidTarget(
 }
 
 export const db = {
+  /** One student's own fees, newest month first. Never includes anyone else. */
+  myFees(studentId: string): MyFee[] | null {
+    const r = rows.find((x) => x.id === studentId);
+    if (!r) return null;
+    return FEE_MONTHS.map((m) => feeRecord(r, m))
+      .filter((f): f is FeeRecord => f !== null)
+      .map((f) => ({
+        month: f.month,
+        amount: f.amount,
+        dueDate: f.dueDate,
+        status: f.status,
+        days: f.days,
+        paidOn: f.paidOn,
+        receiptNo: f.receiptNo,
+        slipStatus: f.slip.status,
+        rejectReason: f.slip.rejectReason,
+      }));
+  },
+
+  /** One student's own marked sessions, newest first. */
+  myAttendance(studentId: string): MySession[] | null {
+    if (!rows.some((x) => x.id === studentId)) return null;
+    return [...marks]
+      .map(([key, m]) => {
+        const [classId, date, id] = key.split("|");
+        return { classId, date, id, m };
+      })
+      .filter((x) => x.id === studentId)
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .map(({ classId, date, m }) => ({
+        date,
+        className: classRows.find((c) => c.id === classId)?.name ?? classId,
+        status: m.status,
+        markedAt: m.markedAt,
+      }));
+  },
+
   getShop(): ShopProfile {
     return { ...shop };
   },

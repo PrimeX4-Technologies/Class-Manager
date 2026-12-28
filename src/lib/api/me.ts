@@ -1,4 +1,4 @@
-import type { MyProfile } from "@/types/student";
+import type { MyFee, MyProfile, MySession } from "@/types/student";
 import { api } from "./client";
 
 /** Step 1 of student login (FR-S1): sends a code to the guardian's phone. */
@@ -18,3 +18,11 @@ export const verifyStudentOtp = (input: { studentId: string; code: string }) =>
 /** MOCK: the id is sent as a query because there is no real session yet. The real API reads it from the session. */
 export const getMe = (studentId: string) =>
   api<MyProfile>(`/api/me?${new URLSearchParams({ studentId })}`);
+
+export const getMyFees = (studentId: string) =>
+  api<{ items: MyFee[] }>(`/api/me/fees?${new URLSearchParams({ studentId })}`);
+
+export const getMyAttendance = (studentId: string) =>
+  api<{ items: MySession[] }>(
+    `/api/me/attendance?${new URLSearchParams({ studentId })}`,
+  );

@@ -1,4 +1,10 @@
-import { LayoutDashboard, QrCode, type LucideIcon } from "lucide-react";
+import {
+  Banknote,
+  ClipboardCheck,
+  LayoutDashboard,
+  QrCode,
+  type LucideIcon,
+} from "lucide-react";
 
 export interface StudentNavItem {
   href: string;
@@ -11,6 +17,8 @@ export interface StudentNavItem {
 /** Add Materials, Quizzes and Marks here as those pages are built (SRS 4.3, 4.4). */
 export const STUDENT_NAV: StudentNavItem[] = [
   { href: "/student", label: "Home", icon: LayoutDashboard, exact: true },
+  { href: "/student/fees", label: "Fees", icon: Banknote },
+  { href: "/student/attendance", label: "Attendance", icon: ClipboardCheck },
   { href: "/student/qr", label: "My QR card", icon: QrCode },
 ];
 
