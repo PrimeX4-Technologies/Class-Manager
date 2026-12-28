@@ -2,12 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { staffLogin } from "@/lib/api/users";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Dropdown } from "@/components/ui/Dropdown";
 import { Field, Input } from "@/components/ui/Field";
 import { cn } from "@/lib/cn";
-import { useAuth, type StaffRole } from "./AuthProvider";
+import { useAuth } from "./AuthProvider";
 import { StudentLogin } from "./StudentLogin";
 
 type Mode = "staff" | "student";
@@ -18,7 +18,6 @@ export function LoginForm() {
   const [mode, setMode] = useState<Mode>("staff");
   const [email, setEmail] = useState("nimal@glowtuition.lk");
   const [password, setPassword] = useState("demo1234");
-  const [role, setRole] = useState<StaffRole>("teacher");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -26,15 +25,24 @@ export function LoginForm() {
       router.replace(session.role === "student" ? "/student" : "/dashboard");
   }, [hydrated, session, router]);
 
-  function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email.trim()))
       return setError("Enter a valid email address.");
     if (password.length < 6)
       return setError("Password must be at least 6 characters.");
     setError("");
-    login({ name: role === "teacher" ? "Nimal Perera" : "Dilani Silva", role });
-    router.replace("/dashboard");
+    try {
+      const u = await staffLogin({ email, password });
+      login({ name: u.name, role: u.role });
+      router.replace("/dashboard");
+    } catch (err) {
+      setError(
+        (err as Error).message === "deactivated"
+          ? "This account is deactivated. Ask the teacher to activate it."
+          : "Wrong email or password.",
+      );
+    }
   }
 
   return (
@@ -105,18 +113,6 @@ export function LoginForm() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                />
-              </Field>
-              <Field label="Demo: sign in as" htmlFor="role">
-                <Dropdown
-                  id="role"
-                  fullWidth
-                  value={role}
-                  onChange={(v) => setRole(v as StaffRole)}
-                  options={[
-                    { value: "teacher", label: "Teacher" },
-                    { value: "assistant", label: "Assistant" },
-                  ]}
                 />
               </Field>
               <Button
