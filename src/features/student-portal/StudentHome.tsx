@@ -170,33 +170,36 @@ export function StudentHome() {
       </div>
 
       <AccessBanner me={s} />
-      <MyClass me={s} />
 
-      <Card>
-        <CardHeader
-          title="My QR card"
-          hint="Shown at the door to mark you present."
-        />
-        <div className="flex flex-wrap items-center gap-4 p-4">
-          <div className="rounded-lg border border-line bg-white p-1">
-            <QrCode value={s.id} size={112} title={`QR code for ${s.id}`} />
-          </div>
-          <div className="min-w-0 flex-1 basis-48">
-            <div className="font-mono text-sm font-bold tracking-wider">
-              {s.id}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <MyClass me={s} />
+
+        <Card>
+          <CardHeader
+            title="My QR card"
+            hint="Shown at the door to mark you present."
+          />
+          <div className="flex flex-col items-center gap-4 p-4 text-center sm:flex-row sm:text-left">
+            <div className="rounded-lg border border-line bg-white p-1">
+              <QrCode value={s.id} size={112} title={`QR code for ${s.id}`} />
             </div>
-            <p className="mt-1 text-[13px] text-muted">
-              Open the full card to print it or save it to your phone.
-            </p>
-            <Link
-              href="/student/qr"
-              className={buttonClass("secondary", "md", "mt-3")}
-            >
-              Open QR card
-            </Link>
+            <div className="min-w-0 sm:flex-1">
+              <div className="font-mono text-sm font-bold tracking-wider">
+                {s.id}
+              </div>
+              <p className="mt-1 text-[13px] text-muted">
+                Open the full card to print it or save it to your phone.
+              </p>
+              <Link
+                href="/student/qr"
+                className={buttonClass("secondary", "md", "mt-3")}
+              >
+                Open QR card
+              </Link>
+            </div>
           </div>
-        </div>
-      </Card>
+        </Card>
+      </div>
     </div>
   );
 }

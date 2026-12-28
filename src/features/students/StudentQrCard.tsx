@@ -42,9 +42,11 @@ export function StudentQrCard({
         </p>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      {/* One row on phones: the two buttons share the width. */}
+      <div className="flex justify-center gap-2 sm:justify-start">
         <Button
           variant={primary ? "primary" : "secondary"}
+          className="flex-auto whitespace-nowrap !px-2 sm:flex-none sm:!px-3.5"
           onClick={() => {
             if (!paper.current) return;
             setProblem(
@@ -54,9 +56,10 @@ export function StudentQrCard({
             );
           }}
         >
-          <Printer size={15} aria-hidden /> Print or save as PDF
+          <Printer size={15} aria-hidden /> Print PDF
         </Button>
         <Button
+          className="flex-auto whitespace-nowrap !px-2 sm:flex-none sm:!px-3.5"
           onClick={() =>
             paper.current &&
             downloadCardPng(paper.current, student, shopName).catch(() =>
