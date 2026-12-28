@@ -1,16 +1,20 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Bell, LogOut, Search } from "lucide-react";
+import { Bell, BookOpen, LogOut, MessageSquare, Search } from "lucide-react";
+import Link from "next/link";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useSignOut } from "@/features/auth/useSignOut";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
+import { cn } from "@/lib/cn";
 import { titleFor } from "./nav";
 
 export function Topbar() {
   const path = usePathname();
   const { session } = useAuth();
   const signOut = useSignOut();
+  // The Figma phone screen for Attendance has its own top bar: logo, title, Send alerts.
+  const attendance = path.startsWith("/attendance");
   const initials = (session?.name ?? "")
     .split(" ")
     .map((p) => p[0])
@@ -19,8 +23,18 @@ export function Topbar() {
 
   return (
     <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-surface px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-6">
+      {attendance && (
+        <span className="flex size-8 items-center justify-center rounded-lg bg-brand text-white md:hidden">
+          <BookOpen size={16} aria-hidden />
+        </span>
+      )}
       <h1 className="text-base font-bold md:text-lg">{titleFor(path)}</h1>
-      <div className="ml-auto flex items-center gap-2">
+      {attendance && (
+        <Link href="/messages" className={buttonClass("primary", "sm", "ml-auto md:hidden")}>
+          <MessageSquare size={14} aria-hidden /> Send alerts
+        </Link>
+      )}
+      <div className={cn("ml-auto flex items-center gap-2", attendance && "max-md:hidden")}>
         <label className="hidden min-h-9 w-72 items-center gap-2 rounded-lg border border-line px-3 text-muted lg:flex">
           <Search size={15} aria-hidden />
           <span className="sr-only">Search</span>

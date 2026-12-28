@@ -8,7 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
-export type StaffRole = "teacher" | "assistant";
+export type StaffRole = "teacher" | "assistant" | "accountant";
 export type SessionRole = StaffRole | "student";
 export interface Session {
   name: string;

@@ -1,7 +1,9 @@
 "use client";
 
 import { Check, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { listUsers } from "@/lib/api/users";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Dropdown } from "@/components/ui/Dropdown";
@@ -52,7 +54,11 @@ export function PermissionsPage() {
 
   const { features, store } = draft;
   const dirty = useMemo(() => JSON.stringify(draft) !== saved, [draft, saved]);
-  const users = STAFF.filter((u) => u.role === role);
+  // Staff come from the Users screen. Students are not managed there.
+  const accounts = useQuery({ queryKey: ["users"], queryFn: listUsers });
+  const users = (
+    role === "student" ? STAFF : (accounts.data?.items ?? [])
+  ).filter((u) => u.role === role);
   const scope: Scope = { role, userId };
   const map = effectiveMap(store, scope);
   const custom = hasOverride(store, scope);

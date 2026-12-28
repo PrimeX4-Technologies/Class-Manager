@@ -12,6 +12,12 @@ import { ALL_NAV } from "./nav";
 const ITEM_W = 72; // minimum width of one tab, in px
 const MIN_VISIBLE = 3;
 
+/** Phone tab order from the Figma design: the daily screens come first. */
+const FIRST = ["/dashboard", "/students", "/attendance", "/fees"];
+const rank = (href: string) =>
+  FIRST.includes(href) ? FIRST.indexOf(href) : FIRST.length;
+const TABS = [...ALL_NAV].sort((a, b) => rank(a.href) - rank(b.href));
+
 /**
  * Mobile tab bar that adapts to the screen width. It shows as many tabs as fit.
  * Any tabs that do not fit move into a "More" sheet. The current page is always kept
@@ -35,11 +41,10 @@ export function BottomNav() {
 
   const fitsAll = capacity >= ALL_NAV.length;
   const slots = fitsAll ? ALL_NAV.length : Math.max(MIN_VISIBLE, capacity - 1); // one slot is kept for "More"
-  const visible = ALL_NAV.slice(0, slots);
-  const activeIndex = ALL_NAV.findIndex((n) => path.startsWith(n.href));
-  if (!fitsAll && activeIndex >= slots)
-    visible[slots - 1] = ALL_NAV[activeIndex]; // keep the current tab in the bar
-  const overflow = fitsAll ? [] : ALL_NAV.filter((n) => !visible.includes(n));
+  const visible = TABS.slice(0, slots);
+  const activeIndex = TABS.findIndex((n) => path.startsWith(n.href));
+  if (!fitsAll && activeIndex >= slots) visible[slots - 1] = TABS[activeIndex]; // keep the current tab in the bar
+  const overflow = fitsAll ? [] : TABS.filter((n) => !visible.includes(n));
 
   const tab =
     "relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-xs font-semibold text-muted";
