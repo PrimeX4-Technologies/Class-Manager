@@ -257,74 +257,78 @@ export function MessageLog({ isTeacher }: { isTeacher: boolean }) {
         </div>
       ) : (
         <>
-          <table className="hidden w-full md:table">
-            <thead>
-              <tr className="border-b border-line bg-hover text-left text-xs font-semibold text-muted">
-                {[
-                  "Date",
-                  "Guardian",
-                  "Student",
-                  "Message",
-                  "Channel",
-                  "Status",
-                  ...(isTeacher ? ["Cost"] : []),
-                ].map((h) => (
-                  <th key={h} scope="col" className="px-4 py-2 font-semibold">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody
-              className={query.isPlaceholderData ? "opacity-60" : undefined}
-            >
-              {items.map((m) => (
-                <tr
-                  key={m.id}
-                  className="border-b border-line align-top last:border-b-0 hover:bg-hover"
-                >
-                  <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
-                    {dateTime(m.sentAt ?? m.createdAt)}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
-                    {m.guardianName}
-                    <div className="text-xs text-muted">{m.guardianPhone}</div>
-                  </td>
-                  <td className="min-w-40 px-4 py-2.5 text-[13px]">
-                    <div className="font-semibold">{m.studentName}</div>
-                    <div className="text-xs text-muted">
-                      {m.studentId} · {m.className}
-                    </div>
-                  </td>
-                  <td className="min-w-56 max-w-sm px-4 py-2.5 text-[13px]">
-                    <div className="font-semibold">{m.templateName}</div>
-                    <div className="line-clamp-2 text-xs text-muted">
-                      {m.body}
-                    </div>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
-                    {CHANNEL_LABEL[m.channel]}
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <MessageStatusPill status={m.status} />
-                    {m.failReason && (
-                      <div className="mt-1 text-xs text-danger">
-                        {m.failReason}
-                      </div>
-                    )}
-                  </td>
-                  {isTeacher && (
-                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
-                      {m.status === "sent" ? formatRs(m.cost) : "–"}
-                    </td>
-                  )}
+          <div className="hidden overflow-x-auto xl:block">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-line bg-hover text-left text-xs font-semibold text-muted">
+                  {[
+                    "Date",
+                    "Guardian",
+                    "Student",
+                    "Message",
+                    "Channel",
+                    "Status",
+                    ...(isTeacher ? ["Cost"] : []),
+                  ].map((h) => (
+                    <th key={h} scope="col" className="px-4 py-2 font-semibold">
+                      {h}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody
+                className={query.isPlaceholderData ? "opacity-60" : undefined}
+              >
+                {items.map((m) => (
+                  <tr
+                    key={m.id}
+                    className="border-b border-line align-top last:border-b-0 hover:bg-hover"
+                  >
+                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                      {dateTime(m.sentAt ?? m.createdAt)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                      {m.guardianName}
+                      <div className="text-xs text-muted">
+                        {m.guardianPhone}
+                      </div>
+                    </td>
+                    <td className="min-w-40 px-4 py-2.5 text-[13px]">
+                      <div className="font-semibold">{m.studentName}</div>
+                      <div className="text-xs text-muted">
+                        {m.studentId} · {m.className}
+                      </div>
+                    </td>
+                    <td className="min-w-56 max-w-sm px-4 py-2.5 text-[13px]">
+                      <div className="font-semibold">{m.templateName}</div>
+                      <div className="line-clamp-2 text-xs text-muted">
+                        {m.body}
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                      {CHANNEL_LABEL[m.channel]}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <MessageStatusPill status={m.status} />
+                      {m.failReason && (
+                        <div className="mt-1 text-xs text-danger">
+                          {m.failReason}
+                        </div>
+                      )}
+                    </td>
+                    {isTeacher && (
+                      <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                        {m.status === "sent" ? formatRs(m.cost) : "–"}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           <ul
-            className={cn("md:hidden", query.isPlaceholderData && "opacity-60")}
+            className={cn("xl:hidden", query.isPlaceholderData && "opacity-60")}
           >
             {items.map((m) => (
               <li

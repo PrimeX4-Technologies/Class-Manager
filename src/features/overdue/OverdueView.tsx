@@ -359,62 +359,68 @@ export function OverdueView() {
           </div>
         ) : (
           <>
-            <table className="hidden w-full md:table">
-              <thead>
-                <tr className="border-b border-line bg-hover text-left text-xs font-semibold text-muted">
-                  {[
-                    "Student",
-                    "Month",
-                    ...(isTeacher ? ["Amount"] : []),
-                    "Overdue",
-                    "Access",
-                    "Slip",
-                    "",
-                  ].map((h) => (
-                    <th key={h} scope="col" className="px-4 py-2 font-semibold">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className={stale ? "opacity-60" : undefined}>
-                {visible.map((rec) => (
-                  <tr
-                    key={rec.id}
-                    className="border-b border-line last:border-b-0 hover:bg-hover"
-                  >
-                    <td className="min-w-44 px-4 py-2.5">
-                      <div className="text-[13px] font-semibold">
-                        {rec.studentName}
-                      </div>
-                      <div className="text-xs text-muted">
-                        {rec.studentId} · {rec.className}
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
-                      {formatMonth(rec.month)}
-                    </td>
-                    {isTeacher && (
-                      <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
-                        {formatRs(rec.amount)}
-                      </td>
-                    )}
-                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
-                      {overdueText(rec)}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <AccessPill s={rec} />
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <SlipPill slip={rec.slip} />
-                    </td>
-                    <td className="px-4 py-2.5">{actionCell(rec)}</td>
+            <div className="hidden overflow-x-auto xl:block">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-line bg-hover text-left text-xs font-semibold text-muted">
+                    {[
+                      "Student",
+                      "Month",
+                      ...(isTeacher ? ["Amount"] : []),
+                      "Overdue",
+                      "Access",
+                      "Slip",
+                      "",
+                    ].map((h) => (
+                      <th
+                        key={h}
+                        scope="col"
+                        className="px-4 py-2 font-semibold"
+                      >
+                        {h}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className={stale ? "opacity-60" : undefined}>
+                  {visible.map((rec) => (
+                    <tr
+                      key={rec.id}
+                      className="border-b border-line last:border-b-0 hover:bg-hover"
+                    >
+                      <td className="min-w-44 px-4 py-2.5">
+                        <div className="text-[13px] font-semibold">
+                          {rec.studentName}
+                        </div>
+                        <div className="text-xs text-muted">
+                          {rec.studentId} · {rec.className}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                        {formatMonth(rec.month)}
+                      </td>
+                      {isTeacher && (
+                        <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                          {formatRs(rec.amount)}
+                        </td>
+                      )}
+                      <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                        {overdueText(rec)}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <AccessPill s={rec} />
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <SlipPill slip={rec.slip} />
+                      </td>
+                      <td className="px-4 py-2.5">{actionCell(rec)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-            <ul className={cn("md:hidden", stale && "opacity-60")}>
+            <ul className={cn("xl:hidden", stale && "opacity-60")}>
               {visible.map((rec) => (
                 <li
                   key={rec.id}
