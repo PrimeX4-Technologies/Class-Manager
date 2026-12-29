@@ -2,14 +2,14 @@
 
 import { confirm } from "@/lib/confirm";
 import { toast } from "@/lib/toast";
-import { Check, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { listUsers } from "@/lib/api/users";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Dropdown } from "@/components/ui/Dropdown";
-import { Field } from "@/components/ui/Field";
+import { Field, inputClass } from "@/components/ui/Field";
 import { cn } from "@/lib/cn";
 import { INITIAL_FEATURES, STAFF, initialStore } from "@/lib/permissions/data";
 import {
@@ -51,7 +51,8 @@ export function PermissionsPage() {
   const [role, setRole] = useState<Role>("assistant");
   const [userId, setUserId] = useState<string>("all");
   const [page, setPage] = useState(1);
-  const [size, setSize] = useState(PAGE_SIZES[0]);
+  const [size, setSize] = useState(PAGE_SIZES[1]);
+  const [q, setQ] = useState("");
   const [adding, setAdding] = useState(false);
 
   const { features, store } = draft;
@@ -64,9 +65,13 @@ export function PermissionsPage() {
   const scope: Scope = { role, userId };
   const map = effectiveMap(store, scope);
   const custom = hasOverride(store, scope);
-  const pages = Math.max(1, Math.ceil(features.length / size));
+  const term = q.trim().toLowerCase();
+  const found = features.filter((f) =>
+    `${f.name} ${f.description} ${f.group}`.toLowerCase().includes(term),
+  );
+  const pages = Math.max(1, Math.ceil(found.length / size));
   const current = Math.min(page, pages);
-  const rows = features.slice((current - 1) * size, current * size);
+  const rows = found.slice((current - 1) * size, current * size);
   const selectedUser = users.find((u) => u.id === userId);
 
   const edit = (fn: (s: PermissionStore) => PermissionStore) => {
@@ -195,11 +200,56 @@ export function PermissionsPage() {
                 store: addFeature(d.store, feature),
               }));
               setAdding(false);
+              setQ("");
               setJustSaved(false);
               toast("Feature added. Save to keep it.", "warn");
               setPage(Math.ceil((features.length + 1) / size));
             }}
           />
+        )}
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line p-3">
+          <label className="relative w-full sm:w-72">
+            <span className="sr-only">Search features</span>
+            <Search
+              size={15}
+              aria-hidden
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+            />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search feature"
+              className={`${inputClass} pl-9`}
+            />
+          </label>
+          <div className="flex items-center gap-2 text-[13px] text-muted">
+            <label htmlFor="size">Show</label>
+            <Dropdown
+              id="size"
+              className="w-[4.5rem]"
+              value={String(size)}
+              onChange={(v) => {
+                setSize(+v);
+                setPage(1);
+              }}
+              options={PAGE_SIZES.map((n) => ({
+                value: String(n),
+                label: String(n),
+              }))}
+            />
+            <span>entries</span>
+          </div>
+        </div>
+
+        {found.length === 0 && (
+          <p className="p-8 text-center text-[13px] text-muted">
+            No features match your search.
+          </p>
         )}
 
         <div role="table" aria-label="Permission matrix">
@@ -285,25 +335,10 @@ export function PermissionsPage() {
 
         <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3 text-[13px] text-muted">
           <span>
-            Showing {(current - 1) * size + 1}–
-            {Math.min(current * size, features.length)} of {features.length}{" "}
-            features
+            Showing {found.length ? (current - 1) * size + 1 : 0}–
+            {Math.min(current * size, found.length)} of {found.length} features
           </span>
           <div className="ml-auto flex items-center gap-1.5">
-            <Dropdown
-              id="size"
-              aria-label="Rows per page"
-              className="min-h-9 w-[4.5rem]"
-              value={String(size)}
-              onChange={(v) => {
-                setSize(+v);
-                setPage(1);
-              }}
-              options={PAGE_SIZES.map((n) => ({
-                value: String(n),
-                label: String(n),
-              }))}
-            />
             <PageBtn
               label="Previous page"
               disabled={current === 1}
