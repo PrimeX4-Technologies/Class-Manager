@@ -16,8 +16,10 @@ import type { Student } from "@/types";
 export function StudentAdminActions({
   s,
   onDeleted,
+  hideSuspend,
 }: {
   s: Student;
+  hideSuspend?: boolean;
   onDeleted: () => void;
 }) {
   const { session } = useAuth();
@@ -64,7 +66,7 @@ export function StudentAdminActions({
   if (session?.role !== "teacher") return null;
   return (
     <div className="flex flex-wrap gap-2 p-4">
-      {s.enrollment !== "pending" && (
+      {!hideSuspend && s.enrollment !== "pending" && (
         <Button
           size="sm"
           variant={suspended ? "secondary" : "danger"}
