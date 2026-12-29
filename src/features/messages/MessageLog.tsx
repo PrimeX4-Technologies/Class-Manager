@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/lib/toast";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Download, Search, X } from "lucide-react";
 import { useDeferredValue, useState } from "react";
@@ -132,6 +133,7 @@ export function MessageLog({ isTeacher }: { isTeacher: boolean }) {
     setExportError(false);
     try {
       await exportCsv(filters, isTeacher);
+      toast("Message log downloaded.");
     } catch {
       setExportError(true);
     } finally {

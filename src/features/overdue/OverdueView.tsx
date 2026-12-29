@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/lib/toast";
 import {
   keepPreviousData,
   useMutation,
@@ -97,27 +98,23 @@ export function OverdueView() {
   const close = () => setModal(null);
 
   const qc = useQueryClient();
-  const [notice, setNotice] = useState<{
-    tone: "ok" | "danger";
-    text: string;
-  } | null>(null);
   const remind = useMutation({
+    meta: { success: false, error: false },
     mutationFn: (rec: FeeRecord) =>
       remindStudent({ studentId: rec.studentId, month: rec.month }),
     onSuccess: (m) => {
       qc.invalidateQueries({ queryKey: ["messages"] });
-      setNotice({
-        tone: "ok",
-        text: `Reminder sent to ${m.guardianName} (${m.guardianPhone}) about ${m.studentName}.`,
-      });
+      toast(
+        `Reminder sent to ${m.guardianName} (${m.guardianPhone}) about ${m.studentName}.`,
+      );
     },
     onError: (e) =>
-      setNotice({
-        tone: "danger",
-        text: e.message.startsWith("template_disabled")
+      toast(
+        e.message.startsWith("template_disabled")
           ? "Fee reminders are turned off. Turn them on under Messages > Templates."
           : `Could not send the reminder (${e.message}). Please try again.`,
-      }),
+        "danger",
+      ),
   });
 
   // A student can be overdue for more than one month, so every billable month is queried and merged.
@@ -181,7 +178,6 @@ export function OverdueView() {
     const remindItem: MenuItem = {
       label: "Send reminder",
       onSelect: () => {
-        setNotice(null);
         remind.mutate(rec);
       },
     };
@@ -235,21 +231,6 @@ export function OverdueView() {
         Students with unpaid fees past the due date. Access locks after each
         class&rsquo;s grace period.
       </p>
-
-      <div role="status" aria-live="polite">
-        {notice && (
-          <p
-            className={cn(
-              "rounded-lg px-3.5 py-2.5 text-[13px] font-semibold",
-              notice.tone === "ok"
-                ? "bg-ok-soft text-ok"
-                : "bg-danger-soft text-danger",
-            )}
-          >
-            {notice.text}
-          </p>
-        )}
-      </div>
 
       <section
         aria-label="Summary"

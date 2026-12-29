@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/lib/toast";
 import { Download, Printer } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -62,9 +63,11 @@ export function StudentQrCard({
           className="flex-auto whitespace-nowrap !px-2 sm:flex-none sm:!px-3.5"
           onClick={() =>
             paper.current &&
-            downloadCardPng(paper.current, student, shopName).catch(() =>
-              setProblem("Could not create the image. Please try again."),
-            )
+            downloadCardPng(paper.current, student, shopName)
+              .then(() => toast("Image downloaded."))
+              .catch(() =>
+                setProblem("Could not create the image. Please try again."),
+              )
           }
         >
           <Download size={15} aria-hidden /> Download image

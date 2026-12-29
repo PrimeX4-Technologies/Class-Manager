@@ -100,6 +100,7 @@ export function StudentsView() {
     placeholderData: keepPreviousData,
   });
   const approve = useMutation({
+    meta: { success: "Student approved." },
     mutationFn: approveStudent,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["students"] }),
   });

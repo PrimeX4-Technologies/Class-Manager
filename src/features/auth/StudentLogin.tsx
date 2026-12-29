@@ -27,6 +27,7 @@ export function StudentLogin() {
   const [error, setError] = useState("");
 
   const request = useMutation({
+    meta: { success: "Code sent to the guardian’s phone.", error: false },
     mutationFn: requestStudentOtp,
     onSuccess: (r) => {
       setMask(r.phoneMask);
@@ -40,6 +41,7 @@ export function StudentLogin() {
       ),
   });
   const verify = useMutation({
+    meta: { success: "Signed in.", error: false },
     mutationFn: verifyStudentOtp,
     onSuccess: (r) => {
       login({ name: r.name, role: "student", studentId: r.studentId });

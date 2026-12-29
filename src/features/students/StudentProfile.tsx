@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -10,16 +11,19 @@ import { ApiError } from "@/lib/api/client";
 import { approveStudent, getStudent } from "@/lib/api/students";
 import { StudentDetailsList } from "./StudentDetails";
 import { StudentQrCard } from "./StudentQrCard";
+import { StudentAdminActions } from "./StudentAdminActions";
 
 /** Full-page profile at /students/[id] (direct link). The list uses the quick-view modal instead. */
 export function StudentProfile({ id }: { id: string }) {
   const { session } = useAuth();
+  const router = useRouter();
   const qc = useQueryClient();
   const query = useQuery({
     queryKey: ["student", id],
     queryFn: () => getStudent(id),
   });
   const approve = useMutation({
+    meta: { success: "Student approved." },
     mutationFn: () => approveStudent(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["student", id] });
@@ -83,6 +87,10 @@ export function StudentProfile({ id }: { id: string }) {
       <Card>
         <CardHeader title="Details" />
         <StudentDetailsList s={s} />
+        <StudentAdminActions
+          s={s}
+          onDeleted={() => router.replace("/students")}
+        />
       </Card>
       <Card>
         <CardHeader

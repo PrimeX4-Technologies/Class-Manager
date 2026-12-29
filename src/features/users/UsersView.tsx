@@ -42,6 +42,7 @@ function UserForm({ user, onClose }: { user?: Account; onClose: () => void }) {
   const [role, setRole] = useState<AccountRole>(user?.role ?? "assistant");
   const [password, setPassword] = useState("");
   const save = useMutation({
+    meta: { success: user ? "User updated." : "User added." },
     mutationFn: () => {
       const input = { name, email, role, password };
       return user ? updateUser(user.id, input) : createUser(input);
@@ -135,6 +136,7 @@ function UserForm({ user, onClose }: { user?: Account; onClose: () => void }) {
 function RemoveForm({ user, onClose }: { user: Account; onClose: () => void }) {
   const refresh = useRefreshUsers();
   const remove = useMutation({
+    meta: { success: "User removed." },
     mutationFn: () => removeUser(user.id),
     onSuccess: () => {
       refresh();
@@ -182,6 +184,10 @@ export function UsersView() {
     enabled: isTeacher,
   });
   const toggle = useMutation({
+    meta: {
+      success: (_data, v) =>
+        (v as Account).active ? "User deactivated." : "User activated.",
+    },
     mutationFn: (u: Account) => updateUser(u.id, { active: !u.active }),
     onSuccess: refresh,
   });

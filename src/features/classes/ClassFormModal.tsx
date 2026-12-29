@@ -45,6 +45,7 @@ function Flow({ cls, onClose }: { cls?: ClassItem; onClose: () => void }) {
 
   const qc = useQueryClient();
   const save = useMutation({
+    meta: { success: cls ? "Class updated." : "Class added." },
     mutationFn: (input: NewClassInput) =>
       cls ? updateClass(cls.id, input) : createClass(input),
     onSuccess: () => {

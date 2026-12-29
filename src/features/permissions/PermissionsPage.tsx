@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/lib/toast";
 import { Check, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -81,9 +82,11 @@ export function PermissionsPage() {
   function save() {
     setSaved(JSON.stringify(draft));
     setJustSaved(true);
+    toast("Permissions saved.");
   }
   function cancel() {
     setDraft(JSON.parse(saved));
+    toast("Changes discarded.", "warn");
     setJustSaved(false);
   }
 
@@ -137,19 +140,31 @@ export function PermissionsPage() {
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
           <h2 className="mr-auto text-sm font-semibold">{heading}</h2>
           {custom && (
-            <Button size="sm" onClick={() => edit((s) => resetUser(s, userId))}>
+            <Button
+              size="sm"
+              onClick={() => {
+                edit((s) => resetUser(s, userId));
+                toast("Reset to role access. Save to keep it.", "warn");
+              }}
+            >
               Reset to role
             </Button>
           )}
           <Button
             size="sm"
-            onClick={() => edit((s) => setAll(s, scope, features, true))}
+            onClick={() => {
+              edit((s) => setAll(s, scope, features, true));
+              toast("All selected. Save to keep it.", "warn");
+            }}
           >
             Select all
           </Button>
           <Button
             size="sm"
-            onClick={() => edit((s) => setAll(s, scope, features, false))}
+            onClick={() => {
+              edit((s) => setAll(s, scope, features, false));
+              toast("All cleared. Save to keep it.", "warn");
+            }}
           >
             Clear all
           </Button>
@@ -168,6 +183,7 @@ export function PermissionsPage() {
               }));
               setAdding(false);
               setJustSaved(false);
+              toast("Feature added. Save to keep it.", "warn");
               setPage(Math.ceil((features.length + 1) / size));
             }}
           />

@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/lib/toast";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { useAuth } from "./AuthProvider";
@@ -10,6 +11,7 @@ export function useSignOut() {
   const { logout } = useAuth();
   return useCallback(() => {
     logout();
+    toast("Signed out.");
     router.replace("/login");
   }, [logout, router]);
 }
