@@ -33,6 +33,7 @@ function Flow({ tpl, onClose }: { tpl: MessageTemplate; onClose: () => void }) {
   const [error, setError] = useState("");
 
   const save = useMutation({
+    meta: { success: "Template saved." },
     mutationFn: () =>
       updateTemplate(tpl.key, { body: body.trim(), disabledClasses: off }),
     onSuccess: () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/lib/toast";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { staffLogin } from "@/lib/api/users";
@@ -35,6 +36,7 @@ export function LoginForm() {
     try {
       const u = await staffLogin({ email, password });
       login({ name: u.name, role: u.role });
+      toast("Signed in.");
       router.replace("/dashboard");
     } catch (err) {
       setError(

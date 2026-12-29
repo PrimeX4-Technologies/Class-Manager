@@ -70,6 +70,7 @@ function Flow({
     record ?? unpaid.data?.items.find((f) => f.studentId === pickedId);
 
   const save = useMutation({
+    meta: { success: "Payment recorded." },
     mutationFn: recordPayment,
     onSuccess: (rec) => {
       refresh();

@@ -10,6 +10,11 @@ import { Eye, Search, UserPlus } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import {
+  Modal,
+  ModalBody,
+  ModalHeader,
+} from "@/components/ui/Modal";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { inputClass } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
@@ -18,7 +23,8 @@ import { approveStudent, listStudents } from "@/lib/api/students";
 import type { Student } from "@/types";
 import { useClassOptions } from "@/features/classes/useClasses";
 import { AddStudentModal } from "./AddStudentModal";
-import { StudentDetailModal } from "./StudentDetailModal";
+import { StudentProfile } from "./StudentProfile";
+import { StudentActionModal, type StudentAction } from "./StudentActionModal";
 import { AccessPill, EnrollmentPill, FeePill } from "./pills";
 import { QrCode } from "lucide-react";
 import { QrSheetModal } from "./QrSheetModal";
@@ -84,7 +90,8 @@ export function StudentsView() {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(SIZES[0]);
   const [adding, setAdding] = useState(false);
-  const [viewing, setViewing] = useState<Student | null>(null);
+  const [viewing, setViewing] = useState<string | null>(null);
+  const [acting, setActing] = useState<StudentAction | null>(null);
   const [qrSheet, setQrSheet] = useState(false);
 
   const query = useQuery({
@@ -100,6 +107,7 @@ export function StudentsView() {
     placeholderData: keepPreviousData,
   });
   const approve = useMutation({
+    meta: { success: "Student approved." },
     mutationFn: approveStudent,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["students"] }),
   });
@@ -115,17 +123,52 @@ export function StudentsView() {
     setPage(1);
   }
 
-  const action = (s: Student) =>
-    s.enrollment === "pending" && isTeacher ? (
+  const action = (s: Student) => (
+    <>
+      {isTeacher && s.enrollment === "pending" && (
+        <Button
+          size="sm"
+          variant="primary"
+          disabled={approve.isPending && approve.variables === s.id}
+          onClick={() => approve.mutate(s.id)}
+        >
+          Approve
+        </Button>
+      )}
+      {isTeacher && s.enrollment !== "pending" && (
+        <>
+          <Button
+            size="sm"
+            variant={s.enrollment === "suspended" ? "secondary" : "danger"}
+            aria-label={`${s.enrollment === "suspended" ? "Reactivate" : "Suspend"} ${s.name}`}
+            onClick={() => setActing({ kind: "suspend", student: s })}
+          >
+            {s.enrollment === "suspended" ? "Reactivate" : "Suspend"}
+          </Button>
+          <Button
+            size="sm"
+            aria-label={`Extend grace for ${s.name}`}
+            // Grace only applies to an overdue fee on an active student.
+            disabled={s.feeStatus !== "overdue" || s.enrollment !== "active"}
+            title={
+              s.feeStatus !== "overdue" ? "No overdue fee" : "Extend grace"
+            }
+            onClick={() => setActing({ kind: "extend", student: s })}
+          >
+            Extend
+          </Button>
+        </>
+      )}
       <Button
         size="sm"
-        variant="primary"
-        disabled={approve.isPending && approve.variables === s.id}
-        onClick={() => approve.mutate(s.id)}
+        variant="soft"
+        aria-label={`View ${s.name}`}
+        onClick={() => setViewing(s.id)}
       >
-        Approve
+        <Eye size={14} aria-hidden /> View
       </Button>
-    ) : null;
+    </>
+  );
 
   return (
     <div className="space-y-4">
@@ -268,12 +311,12 @@ export function StudentsView() {
                       "Enrolment",
                       "Fees",
                       "Access",
-                      "",
+                      "Action",
                     ].map((h) => (
                       <th
                         key={h}
                         scope="col"
-                        className="px-4 py-2 font-semibold"
+                        className="px-2.5 py-2 font-semibold last:text-right"
                       >
                         {h}
                       </th>
@@ -288,17 +331,17 @@ export function StudentsView() {
                       key={s.id}
                       className="border-b border-line last:border-b-0 hover:bg-hover"
                     >
-                      <td className="min-w-44 px-4 py-2.5">
+                      <td className="min-w-36 px-2.5 py-2.5">
                         <button
                           type="button"
-                          onClick={() => setViewing(s)}
-                          className="text-left text-[13px] font-semibold hover:underline"
+                          onClick={() => setViewing(s.id)}
+                                                    className="text-left text-[13px] font-semibold hover:underline"
                         >
                           {s.name}
                         </button>
                         <div className="text-xs text-muted">{s.id}</div>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                      <td className="whitespace-nowrap px-2.5 py-2.5 text-[13px]">
                         {s.guardianPhone}
                         {s.phoneVerified && (
                           <div className="text-xs font-semibold text-ok">
@@ -306,29 +349,21 @@ export function StudentsView() {
                           </div>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                      <td className="px-2.5 py-2.5 text-[13px]">
                         {s.className}
                       </td>
-                      <td className="px-4 py-2.5">
+                      <td className="px-2.5 py-2.5">
                         <EnrollmentPill status={s.enrollment} />
                       </td>
-                      <td className="px-4 py-2.5">
+                      <td className="px-2.5 py-2.5">
                         <FeePill s={s} />
                       </td>
-                      <td className="px-4 py-2.5">
+                      <td className="px-2.5 py-2.5">
                         <AccessPill s={s} />
                       </td>
-                      <td className="px-4 py-2.5 text-right">
-                        <div className="flex items-center justify-end gap-2">
+                      <td className="px-2.5 py-2.5 text-right">
+                        <div className="flex items-center justify-end gap-1">
                           {action(s)}
-                          <Button
-                            size="sm"
-                            variant="soft"
-                            aria-label={`View ${s.name}`}
-                            onClick={() => setViewing(s)}
-                          >
-                            <Eye size={14} aria-hidden /> View
-                          </Button>
                         </div>
                       </td>
                     </tr>
@@ -348,18 +383,17 @@ export function StudentsView() {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <button
-                      type="button"
-                      onClick={() => setViewing(s)}
-                      className="min-w-0 text-left"
+                          type="button"
+                      onClick={() => setViewing(s.id)}
+                                            className="text-left min-w-0"
                     >
-                      <div className="break-words text-[14px] font-semibold">
+                      <div className="text-left break-words text-[14px] font-semibold">
                         {s.name}
                       </div>
-                      <div className="text-xs text-muted">
+                      <div className="text-left text-xs text-muted">
                         {s.id} · {s.className}
                       </div>
                     </button>
-                    {action(s)}
                   </div>
                   <div className="text-[13px] text-muted">
                     {s.guardianPhone}
@@ -374,6 +408,7 @@ export function StudentsView() {
                     <FeePill s={s} />
                     <AccessPill s={s} />
                   </div>
+                  <div className="flex flex-wrap gap-2">{action(s)}</div>
                 </li>
               ))}
             </ul>
@@ -392,7 +427,24 @@ export function StudentsView() {
       </Card>
 
       <AddStudentModal open={adding} onClose={() => setAdding(false)} />
-      <StudentDetailModal student={viewing} onClose={() => setViewing(null)} />
+      <Modal
+        open={!!viewing}
+        onClose={() => setViewing(null)}
+        label="Student details"
+        size="lg"
+      >
+        <ModalHeader title="Student details" onClose={() => setViewing(null)} />
+        <ModalBody>
+          {viewing && (
+            <StudentProfile
+              id={viewing}
+              onClose={() => setViewing(null)}
+              onAction={setActing}
+            />
+          )}
+        </ModalBody>
+      </Modal>
+      <StudentActionModal action={acting} onClose={() => setActing(null)} />
       <QrSheetModal open={qrSheet} onClose={() => setQrSheet(false)} />
     </div>
   );

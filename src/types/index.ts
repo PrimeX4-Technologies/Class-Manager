@@ -70,6 +70,8 @@ export interface NewStudentInput {
   classId: string;
   guardianName: string;
   guardianPhone: string;
+  /** Guardian agreed to storing the data (NFR-5). */
+  consent: boolean;
 }
 
 /** Standard error shape from SRS §7. */

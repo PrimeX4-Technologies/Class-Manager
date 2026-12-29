@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/lib/toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -74,6 +75,7 @@ function Form({
   };
 
   const save = useMutation({
+    meta: { success: "Settings saved." },
     mutationFn: () => updateShopProfile(toProfile(draft)),
     onSuccess: (data) => {
       qc.setQueryData(["shop-profile"], data); // receipts pick up the new details straight away
@@ -233,6 +235,7 @@ function Form({
               onClick={() => {
                 setDraft(saved);
                 setErrors({});
+                toast("Changes discarded.", "warn");
               }}
             >
               Cancel

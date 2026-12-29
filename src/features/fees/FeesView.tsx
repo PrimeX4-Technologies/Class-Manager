@@ -260,7 +260,7 @@ export function FeesView() {
             />
             <span>entries</span>
           </div>
-          <div className="grid w-full grid-cols-1 gap-2 sm:ml-auto sm:flex sm:w-auto">
+          <div className="grid w-full grid-cols-1 gap-2 sm:ml-auto sm:flex sm:w-auto sm:flex-wrap">
             <MonthPicker
               id="fee-month"
               aria-label="Fee month"
@@ -337,11 +337,18 @@ export function FeesView() {
           </div>
         ) : (
           <>
-            <table className="hidden w-full md:table">
-              <thead>
-                <tr className="border-b border-line bg-hover text-left text-xs font-semibold text-muted">
-                  {["Student", "Amount", "Due date", "Status", "Slip", ""].map(
-                    (h) => (
+            <div className="hidden overflow-x-auto xl:block">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-line bg-hover text-left text-xs font-semibold text-muted">
+                    {[
+                      "Student",
+                      "Amount",
+                      "Due date",
+                      "Status",
+                      "Slip",
+                      "",
+                    ].map((h) => (
                       <th
                         key={h}
                         scope="col"
@@ -349,49 +356,49 @@ export function FeesView() {
                       >
                         {h}
                       </th>
-                    ),
-                  )}
-                </tr>
-              </thead>
-              <tbody
-                className={query.isPlaceholderData ? "opacity-60" : undefined}
-              >
-                {items.map((rec) => (
-                  <tr
-                    key={rec.id}
-                    className="border-b border-line last:border-b-0 hover:bg-hover"
-                  >
-                    <td className="min-w-44 px-4 py-2.5">
-                      <div className="text-[13px] font-semibold">
-                        {rec.studentName}
-                      </div>
-                      <div className="text-xs text-muted">
-                        {rec.studentId} · {rec.className}
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
-                      {formatRs(rec.amount)}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
-                      {formatDate(rec.dueDate)}
-                    </td>
-                    <td className="px-4 py-2.5">{statusPills(rec)}</td>
-                    <td className="px-4 py-2.5">
-                      {rec.status === "paid" ? (
-                        <span className="text-xs text-muted">–</span>
-                      ) : (
-                        <SlipPill slip={rec.slip} />
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5">{actionCell(rec)}</td>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody
+                  className={query.isPlaceholderData ? "opacity-60" : undefined}
+                >
+                  {items.map((rec) => (
+                    <tr
+                      key={rec.id}
+                      className="border-b border-line last:border-b-0 hover:bg-hover"
+                    >
+                      <td className="min-w-44 px-4 py-2.5">
+                        <div className="text-[13px] font-semibold">
+                          {rec.studentName}
+                        </div>
+                        <div className="text-xs text-muted">
+                          {rec.studentId} · {rec.className}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                        {formatRs(rec.amount)}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                        {formatDate(rec.dueDate)}
+                      </td>
+                      <td className="px-4 py-2.5">{statusPills(rec)}</td>
+                      <td className="px-4 py-2.5">
+                        {rec.status === "paid" ? (
+                          <span className="text-xs text-muted">–</span>
+                        ) : (
+                          <SlipPill slip={rec.slip} />
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5">{actionCell(rec)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
             <ul
               className={cn(
-                "md:hidden",
+                "xl:hidden",
                 query.isPlaceholderData && "opacity-60",
               )}
             >

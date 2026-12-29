@@ -38,3 +38,12 @@ export const extendGrace = (id: string, reason: string, days = 7) =>
     method: "POST",
     body: JSON.stringify({ reason, days }),
   });
+
+export const checkDuplicate = (name: string, phone: string) =>
+  api<{ duplicate: boolean }>(
+    `/api/students/duplicate?${new URLSearchParams({ name, phone })}`,
+  );
+export const exportStudent = (id: string) =>
+  api<object>(`/api/students/${id}/export`);
+export const deleteStudent = (id: string) =>
+  api<{ ok: boolean }>(`/api/students/${id}`, { method: "DELETE" });

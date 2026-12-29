@@ -391,3 +391,50 @@ export function updateTemplate(
     t.disabledClasses = p.disabledClasses as string[];
   return { ...t, disabledClasses: [...t.disabledClasses] };
 }
+
+/** FR-C8 / FR-M1: queue one absence alert per student, class and day. */
+export function syncAbsenceAlert(
+  input: NewMessage & { date: string },
+  absent: boolean,
+) {
+  const s = store();
+  const id = `absence-${input.classId}-${input.date}-${input.studentId}`;
+  const i = s.messages.findIndex((m) => m.id === id);
+  if (!absent) {
+    if (i >= 0 && s.messages[i].status !== "sent") s.messages.splice(i, 1);
+    return;
+  }
+  const t = s.templates.find((x) => x.key === "absence");
+  if (i >= 0 || !t || !canSend("absence", input.classId)) return;
+  s.messages.push({
+    id,
+    templateKey: t.key,
+    templateName: t.name,
+    guardianName: input.guardianName,
+    guardianPhone: input.guardianPhone,
+    studentId: input.studentId,
+    studentName: input.studentName,
+    classId: input.classId,
+    className: input.className,
+    channel: "sms",
+    status: "queued",
+    body: renderTemplate(t.body, {
+      guardian: input.guardianName,
+      student: input.studentName,
+      class: input.className,
+      date: input.date,
+    }),
+    cost: 0,
+    createdAt: now(),
+    sentAt: null,
+    failReason: null,
+  });
+}
+
+/** For data export and deletion on request (NFR-6). */
+export const messagesOf = (studentId: string) =>
+  store().messages.filter((m) => m.studentId === studentId);
+export function deleteMessagesOf(studentId: string) {
+  const s = store();
+  s.messages = s.messages.filter((m) => m.studentId !== studentId);
+}

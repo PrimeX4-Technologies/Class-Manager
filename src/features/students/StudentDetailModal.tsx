@@ -12,6 +12,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { approveStudent, getStudent } from "@/lib/api/students";
 import type { Student } from "@/types";
 import { StudentDetailsList } from "./StudentDetails";
+import { StudentAdminActions } from "./StudentAdminActions";
 
 function Flow({ initial, onClose }: { initial: Student; onClose: () => void }) {
   const { session } = useAuth();
@@ -23,6 +24,7 @@ function Flow({ initial, onClose }: { initial: Student; onClose: () => void }) {
     initialData: initial,
   });
   const approve = useMutation({
+    meta: { success: "Student approved." },
     mutationFn: () => approveStudent(s.id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["student", s.id] });
@@ -40,6 +42,7 @@ function Flow({ initial, onClose }: { initial: Student; onClose: () => void }) {
       <ModalBody>
         <div className="-mx-4 -my-2">
           <StudentDetailsList s={s} />
+          <StudentAdminActions s={s} onDeleted={onClose} />
         </div>
       </ModalBody>
       <ModalFooter>

@@ -130,8 +130,21 @@ export function AttendanceView() {
     placeholderData: keepPreviousData,
   });
   const store = (sheet: AttendanceSheet) => qc.setQueryData(key, sheet);
-  const mark = useMutation({ mutationFn: markAttendance, onSuccess: store });
+  const mark = useMutation({
+    meta: {
+      success: (_data, v) => {
+        const m = v as { status: AttendanceStatus; method: string };
+        if (m.method === "qr") return null; // the scan already shows its own message
+        return m.status === "unmarked"
+          ? "Mark cleared."
+          : `Marked ${m.status}.`;
+      },
+    },
+    mutationFn: markAttendance,
+    onSuccess: store,
+  });
   const markAll = useMutation({
+    meta: { success: "All students marked present." },
     mutationFn: () => markAllPresent(classId, date),
     onSuccess: store,
   });

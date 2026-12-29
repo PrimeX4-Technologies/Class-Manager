@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -12,8 +12,7 @@ import {
   ModalFooter,
   ModalHeader,
 } from "@/components/ui/Modal";
-import { createStudent } from "@/lib/api/students";
-import { EXISTING_STUDENTS } from "@/lib/mock/forms";
+import { checkDuplicate, createStudent } from "@/lib/api/students";
 import { useClassOptions } from "@/features/classes/useClasses";
 
 const PHONE = /^(?:\+94|0)7\d{8}$/;
@@ -41,6 +40,7 @@ function Flow({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const classOptions = useClassOptions();
   const create = useMutation({
+    meta: { success: "Student added. Waiting for approval." },
     mutationFn: createStudent,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["students"] });
@@ -50,10 +50,12 @@ function Flow({ onClose }: { onClose: () => void }) {
       setErrors({ form: `Could not save (${e.message}). Please try again.` }),
   });
 
-  const duplicate = EXISTING_STUDENTS.some(
-    (s) => s.toLowerCase() === name.trim().toLowerCase(),
-  );
   const cleanPhone = phone.replace(/[\s-]/g, "");
+  const duplicate = useQuery({
+    queryKey: ["students", "duplicate", name.trim(), cleanPhone],
+    queryFn: () => checkDuplicate(name.trim(), cleanPhone),
+    enabled: !!name.trim() && PHONE.test(cleanPhone),
+  }).data?.duplicate;
   const className = classOptions.find((c) => c.value === cls)?.label ?? "";
 
   function changePhone(v: string) {
@@ -100,6 +102,7 @@ function Flow({ onClose }: { onClose: () => void }) {
         classId: cls,
         guardianName: guardian.trim(),
         guardianPhone: cleanPhone,
+        consent,
       });
   }
 
@@ -136,7 +139,8 @@ function Flow({ onClose }: { onClose: () => void }) {
       <ModalBody>
         {duplicate && (
           <p className="rounded-lg bg-warn-soft px-3 py-2 text-[13px] text-warn">
-            A student with this name already exists. You can still continue.
+            A student with this name and guardian phone already exists. You can
+            still continue.
           </p>
         )}
         <Field label="Student full name" htmlFor="st-name" error={errors.name}>

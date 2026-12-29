@@ -22,6 +22,12 @@ export function TemplatesPanel({ canEdit }: { canEdit: boolean }) {
     queryFn: listTemplates,
   });
   const toggle = useMutation({
+    meta: {
+      success: (_data, v) =>
+        (v as { enabled: boolean }).enabled
+          ? "Template turned on."
+          : "Template turned off.",
+    },
     mutationFn: ({ key, enabled }: { key: TemplateKey; enabled: boolean }) =>
       updateTemplate(key, { enabled }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["messages"] }),

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirm } from "@/lib/confirm";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, UserPlus } from "lucide-react";
 import { useState } from "react";
@@ -42,6 +43,7 @@ function UserForm({ user, onClose }: { user?: Account; onClose: () => void }) {
   const [role, setRole] = useState<AccountRole>(user?.role ?? "assistant");
   const [password, setPassword] = useState("");
   const save = useMutation({
+    meta: { success: user ? "User updated." : "User added." },
     mutationFn: () => {
       const input = { name, email, role, password };
       return user ? updateUser(user.id, input) : createUser(input);
@@ -68,21 +70,10 @@ function UserForm({ user, onClose }: { user?: Account; onClose: () => void }) {
       />
       <ModalBody>
         <Field label="Full name" htmlFor="u-name">
-          <Input
-            id="u-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            autoComplete="off"
-          />
+          <Input id="u-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
         </Field>
         <Field label="Email" htmlFor="u-email">
-          <Input
-            id="u-email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="off"
-          />
+          <Input id="u-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
         </Field>
         <Field label="Role" htmlFor="u-role">
           <Dropdown
@@ -90,34 +81,18 @@ function UserForm({ user, onClose }: { user?: Account; onClose: () => void }) {
             fullWidth
             value={role}
             onChange={(v) => setRole(v as AccountRole)}
-            options={STAFF_ROLES.map((r) => ({
-              value: r,
-              label: ROLE_LABEL[r],
-            }))}
+            options={STAFF_ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
           />
         </Field>
         <Field
           label={user ? "New password" : "Password"}
           htmlFor="u-pass"
-          hint={
-            user
-              ? "Leave empty to keep the current one."
-              : "At least 6 characters."
-          }
+          hint={user ? "Leave empty to keep the current one." : "At least 6 characters."}
         >
-          <Input
-            id="u-pass"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="new-password"
-          />
+          <Input id="u-pass" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
         </Field>
         {save.isError && (
-          <p
-            role="alert"
-            className="rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-danger"
-          >
+          <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-danger">
             {message(save.error)}
           </p>
         )}
@@ -135,6 +110,7 @@ function UserForm({ user, onClose }: { user?: Account; onClose: () => void }) {
 function RemoveForm({ user, onClose }: { user: Account; onClose: () => void }) {
   const refresh = useRefreshUsers();
   const remove = useMutation({
+    meta: { success: "User removed." },
     mutationFn: () => removeUser(user.id),
     onSuccess: () => {
       refresh();
@@ -157,11 +133,7 @@ function RemoveForm({ user, onClose }: { user: Account; onClose: () => void }) {
       </ModalBody>
       <ModalFooter>
         <Button onClick={onClose}>Cancel</Button>
-        <Button
-          variant="danger"
-          disabled={remove.isPending}
-          onClick={() => remove.mutate()}
-        >
+        <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate()}>
           Remove
         </Button>
       </ModalFooter>
@@ -176,12 +148,10 @@ export function UsersView() {
   const [q, setQ] = useState("");
   const [form, setForm] = useState<{ user?: Account } | null>(null);
   const [removing, setRemoving] = useState<Account | null>(null);
-  const query = useQuery({
-    queryKey: ["users"],
-    queryFn: listUsers,
-    enabled: isTeacher,
-  });
+  const query = useQuery({ queryKey: ["users"], queryFn: listUsers, enabled: isTeacher });
   const toggle = useMutation({
+    meta: { success: (_data, v) =>
+      (v as Account).active ? "User deactivated." : "User activated." },
     mutationFn: (u: Account) => updateUser(u.id, { active: !u.active }),
     onSuccess: refresh,
   });
@@ -195,9 +165,7 @@ export function UsersView() {
 
   const all = query.data?.items ?? [];
   const term = q.trim().toLowerCase();
-  const items = all.filter((u) =>
-    `${u.name} ${u.email}`.toLowerCase().includes(term),
-  );
+  const items = all.filter((u) => `${u.name} ${u.email}`.toLowerCase().includes(term));
   const active = all.filter((u) => u.active).length;
   const stats = [
     ["Total users", all.length],
@@ -215,25 +183,17 @@ export function UsersView() {
         </Button>
       </div>
 
-      <section
-        aria-label="Summary"
-        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
-      >
+      <section aria-label="Summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map(([label, value]) => (
           <Card key={label} className="p-3.5">
             <div className="text-xs font-semibold text-muted">{label}</div>
-            <div className="mt-1 text-2xl font-bold">
-              {query.data ? value : "–"}
-            </div>
+            <div className="mt-1 text-2xl font-bold">{query.data ? value : "–"}</div>
           </Card>
         ))}
       </section>
 
       {toggle.isError && (
-        <p
-          role="alert"
-          className="rounded-lg bg-danger-soft px-3.5 py-2.5 text-[13px] text-danger"
-        >
+        <p role="alert" className="rounded-lg bg-danger-soft px-3.5 py-2.5 text-[13px] text-danger">
           {message(toggle.error)}
         </p>
       )}
@@ -250,10 +210,7 @@ export function UsersView() {
           />
         </div>
         {query.isPending ? (
-          <div
-            aria-busy="true"
-            className="m-4 h-32 animate-pulse rounded-lg bg-hover"
-          />
+          <div aria-busy="true" className="m-4 h-32 animate-pulse rounded-lg bg-hover" />
         ) : query.isError ? (
           <div role="alert" className="p-8 text-center">
             <p className="font-semibold">Could not load users.</p>
@@ -262,21 +219,14 @@ export function UsersView() {
             </Button>
           </div>
         ) : items.length === 0 ? (
-          <p className="p-8 text-center text-[13px] text-muted">
-            No users found.
-          </p>
+          <p className="p-8 text-center text-[13px] text-muted">No users found.</p>
         ) : (
           <ul>
             {items.map((u) => (
-              <li
-                key={u.id}
-                className="flex flex-col gap-2 border-b border-line px-4 py-3 last:border-b-0 lg:flex-row lg:items-center lg:gap-4"
-              >
+              <li key={u.id} className="flex flex-col gap-2 border-b border-line px-4 py-3 last:border-b-0 lg:flex-row lg:items-center lg:gap-4">
                 <div className="min-w-0 lg:flex-1">
                   <div className="flex items-start justify-between gap-3 lg:justify-start">
-                    <div className="min-w-0 break-words text-[13px] font-semibold">
-                      {u.name}
-                    </div>
+                    <div className="min-w-0 break-words text-[13px] font-semibold">{u.name}</div>
                     <StatusPill tone={u.active ? "ok" : "neutral"}>
                       {u.active ? "Active" : "Deactivated"}
                     </StatusPill>
@@ -284,33 +234,32 @@ export function UsersView() {
                   <div className="break-all text-xs text-muted">{u.email}</div>
                   <div className="text-xs text-muted">
                     {ROLE_LABEL[u.role]} ·{" "}
-                    {u.lastLoginAt
-                      ? `Last sign-in ${formatDate(u.lastLoginAt.slice(0, 10))}`
-                      : "Never signed in"}
+                    {u.lastLoginAt ? `Last sign-in ${formatDate(u.lastLoginAt.slice(0, 10))}` : "Never signed in"}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 *:flex-auto lg:*:flex-none">
-                  <Button
-                    size="sm"
-                    aria-label={`Edit ${u.name}`}
-                    onClick={() => setForm({ user: u })}
-                  >
+                  <Button size="sm" aria-label={`Edit ${u.name}`} onClick={() => setForm({ user: u })}>
                     <Pencil size={14} aria-hidden /> Edit
                   </Button>
                   <Button
                     size="sm"
                     aria-label={`${u.active ? "Deactivate" : "Activate"} ${u.name}`}
                     disabled={toggle.isPending}
-                    onClick={() => toggle.mutate(u)}
+                    onClick={async () => {
+                      if (
+                        !u.active ||
+                        (await confirm({
+                          title: "Deactivate user?",
+                          text: `${u.name} will not be able to sign in until activated again.`,
+                          action: "Deactivate",
+                        }))
+                      )
+                        toggle.mutate(u);
+                    }}
                   >
                     {u.active ? "Deactivate" : "Activate"}
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    aria-label={`Remove ${u.name}`}
-                    onClick={() => setRemoving(u)}
-                  >
+                  <Button size="sm" variant="danger" aria-label={`Remove ${u.name}`} onClick={() => setRemoving(u)}>
                     Remove
                   </Button>
                 </div>
@@ -323,14 +272,8 @@ export function UsersView() {
       <Modal open={!!form} onClose={() => setForm(null)} label="User">
         {form && <UserForm user={form.user} onClose={() => setForm(null)} />}
       </Modal>
-      <Modal
-        open={!!removing}
-        onClose={() => setRemoving(null)}
-        label="Remove user"
-      >
-        {removing && (
-          <RemoveForm user={removing} onClose={() => setRemoving(null)} />
-        )}
+      <Modal open={!!removing} onClose={() => setRemoving(null)} label="Remove user">
+        {removing && <RemoveForm user={removing} onClose={() => setRemoving(null)} />}
       </Modal>
     </div>
   );

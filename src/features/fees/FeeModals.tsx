@@ -36,6 +36,7 @@ function UploadFlow({ rec, onClose }: { rec: FeeRecord; onClose: () => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
   const save = useMutation({
+    meta: { success: "Bank slip uploaded." },
     mutationFn: uploadSlip,
     onSuccess: () => {
       refresh();
@@ -121,6 +122,12 @@ function ReviewFlow({ rec, onClose }: { rec: FeeRecord; onClose: () => void }) {
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const review = useMutation({
+    meta: {
+      success: (_data, v) =>
+        (v as { decision: string }).decision === "approve"
+          ? "Slip approved and payment recorded."
+          : "Slip rejected.",
+    },
     mutationFn: reviewSlip,
     onSuccess: () => {
       refresh();
@@ -248,6 +255,7 @@ function GraceFlow({ rec, onClose }: { rec: FeeRecord; onClose: () => void }) {
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const save = useMutation({
+    meta: { success: "Grace period extended." },
     mutationFn: () => extendGrace(rec.studentId, reason.trim(), Number(days)),
     onSuccess: () => {
       refresh();
