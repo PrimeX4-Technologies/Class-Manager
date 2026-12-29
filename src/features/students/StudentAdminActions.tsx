@@ -1,8 +1,8 @@
 "use client";
 
+import { confirm } from "@/lib/confirm";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Download } from "lucide-react";
-import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/features/auth/AuthProvider";
 import {
@@ -22,7 +22,6 @@ export function StudentAdminActions({
 }) {
   const { session } = useAuth();
   const qc = useQueryClient();
-  const [confirming, setConfirming] = useState(false);
   const suspended = s.enrollment === "suspended";
   const refresh = () => {
     for (const key of ["students", "fees", "classes", "messages", "attendance"])
@@ -30,7 +29,9 @@ export function StudentAdminActions({
   };
 
   const suspend = useMutation({
-    meta: { success: suspended ? "Student reactivated." : "Student suspended." },
+    meta: {
+      success: suspended ? "Student reactivated." : "Student suspended.",
+    },
     mutationFn: () => suspendStudent(s.id, !suspended),
     onSuccess: () => {
       refresh();
@@ -68,27 +69,43 @@ export function StudentAdminActions({
           size="sm"
           variant={suspended ? "secondary" : "danger"}
           disabled={suspend.isPending}
-          onClick={() => suspend.mutate()}
+          onClick={async () => {
+            if (
+              suspended ||
+              (await confirm({
+                title: "Suspend student?",
+                text: `${s.name} will lose access until reactivated.`,
+                action: "Suspend",
+              }))
+            )
+              suspend.mutate();
+          }}
         >
           {suspended ? "Reactivate" : "Suspend"}
         </Button>
       )}
-      <Button size="sm" disabled={download.isPending} onClick={() => download.mutate()}>
+      <Button
+        size="sm"
+        disabled={download.isPending}
+        onClick={() => download.mutate()}
+      >
         <Download size={14} aria-hidden /> Export data
       </Button>
       <Button
         size="sm"
         variant="danger"
         disabled={remove.isPending}
-        onClick={() => (confirming ? remove.mutate() : setConfirming(true))}
+        onClick={async () => {
+          const ok = await confirm({
+            title: "Delete student?",
+            text: `${s.name} and their records will be permanently deleted. This cannot be undone.`,
+            action: "Delete",
+          });
+          if (ok) remove.mutate();
+        }}
       >
-        {confirming ? "Confirm delete (cannot be undone)" : "Delete student"}
+        Delete student
       </Button>
-      {confirming && (
-        <Button size="sm" onClick={() => setConfirming(false)}>
-          Keep student
-        </Button>
-      )}
     </div>
   );
 }

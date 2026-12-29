@@ -1,5 +1,6 @@
 "use client";
 
+import { confirm } from "@/lib/confirm";
 import { toast } from "@/lib/toast";
 import { Check, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -142,7 +143,13 @@ export function PermissionsPage() {
           {custom && (
             <Button
               size="sm"
-              onClick={() => {
+              onClick={async () => {
+                const ok = await confirm({
+                  title: "Reset to role access?",
+                  text: "This user's custom permissions will be removed.",
+                  action: "Reset",
+                });
+                if (!ok) return;
                 edit((s) => resetUser(s, userId));
                 toast("Reset to role access. Save to keep it.", "warn");
               }}
@@ -161,7 +168,13 @@ export function PermissionsPage() {
           </Button>
           <Button
             size="sm"
-            onClick={() => {
+            onClick={async () => {
+              const ok = await confirm({
+                title: "Clear all permissions?",
+                text: "Every permission shown for this role or user will be removed.",
+                action: "Clear all",
+              });
+              if (!ok) return;
               edit((s) => setAll(s, scope, features, false));
               toast("All cleared. Save to keep it.", "warn");
             }}
