@@ -48,6 +48,8 @@ interface Row {
   feeStatus: FeeStatus;
   feeDays: number | null;
   graceExtra: number;
+  /** When the guardian agreed to data storage (NFR-5). */
+  consentAt?: string;
 }
 
 type ClassRow = Omit<ClassItem, "studentCount" | "pendingCount">;
@@ -595,6 +597,29 @@ function unpaidTarget(
 }
 
 export const db = {
+  /** FR-C3: same name and guardian phone. A warning only, never a block. */
+  isDuplicate(name: string, phone: string) {
+    const last9 = (p: string) => p.replace(/\D/g, "").slice(-9);
+    return rows.some(
+      (r) =>
+        r.name.toLowerCase() === name.trim().toLowerCase() &&
+        last9(r.guardianPhone) === last9(phone),
+    );
+  },
+
+  consentOf: (id: string) => rows.find((r) => r.id === id)?.consentAt ?? null,
+
+  /** NFR-6: remove a student and their records on request. */
+  deleteStudent(id: string) {
+    const i = rows.findIndex((r) => r.id === id);
+    if (i < 0) return false;
+    rows.splice(i, 1);
+    for (const map of [marks, pays, slips] as Map<string, unknown>[])
+      for (const key of [...map.keys()])
+        if (key.split("|").includes(id)) map.delete(key);
+    return true;
+  },
+
   /** One student's own fees, newest month first. Never includes anyone else. */
   myFees(studentId: string): MyFee[] | null {
     const r = rows.find((x) => x.id === studentId);
@@ -930,6 +955,8 @@ export const db = {
       return { error: "validation", reason: "guardian_required" };
     if (!phone || !/^(?:\+94|0)7\d{8}$/.test(phone))
       return { error: "validation", reason: "phone_invalid" };
+    if (input?.consent !== true)
+      return { error: "validation", reason: "consent_required" };
     const next = Math.max(...rows.map((r) => Number(r.id.slice(4)))) + 1;
     const row: Row = {
       id: `TCM-${String(next).padStart(5, "0")}`,
@@ -942,6 +969,7 @@ export const db = {
       feeStatus: "not_billed",
       feeDays: null,
       graceExtra: 0,
+      consentAt: new Date().toISOString(),
     };
     rows.unshift(row);
     return toDto(row);
@@ -961,7 +989,9 @@ export const db = {
   setSuspended(id: string, suspended: boolean) {
     const r = rows.find((x) => x.id === id);
     if (!r) return null;
-    r.enrollment = suspended ? "suspended" : "active";
+    // A pending student must be approved, not "reactivated".
+    if (r.enrollment !== "pending")
+      r.enrollment = suspended ? "suspended" : "active";
     return toDto(r);
   },
 
