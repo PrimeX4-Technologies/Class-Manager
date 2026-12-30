@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  AlertCircle as AlertCircleIcon,
+  ClipboardCheck as ClipboardCheckIcon,
+  UserCheck as UserCheckIcon,
+  Users as UsersIcon,
+  type LucideIcon,
+} from "lucide-react";
+import { KpiLabel } from "@/components/ui/KpiLabel";
 import { Plus, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -25,18 +33,22 @@ import {
 
 function Kpi({
   label,
+  icon,
+  iconTone,
   value,
   note,
   tone,
 }: {
   label: string;
+  icon?: LucideIcon;
+  iconTone?: "brand" | "ok" | "warn" | "danger";
   value: string;
   note: string;
   tone?: "danger" | "ok" | "warn";
 }) {
   return (
     <Card className="p-3.5">
-      <div className="text-xs font-semibold text-muted">{label}</div>
+      <KpiLabel label={label} icon={icon} tone={iconTone} />
       <div className="mt-1 text-2xl font-bold tracking-tight">{value}</div>
       <div
         className={cn(
@@ -100,9 +112,12 @@ export function DashboardView() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <p className="text-[13px] text-muted">
-          {TODAY} · {SESSIONS.length} classes scheduled today
-        </p>
+        <div>
+          <h2 className="text-2xl font-bold">Dashboard</h2>
+          <p className="text-[13px] text-muted">
+            {TODAY} · {SESSIONS.length} classes scheduled today
+          </p>
+        </div>
         <div className="flex gap-2">
           <Button onClick={() => setModal("student")}>
             <UserPlus size={15} aria-hidden /> Add student
@@ -119,13 +134,13 @@ export function DashboardView() {
         aria-label="Summary"
         className="grid grid-cols-2 gap-3 lg:grid-cols-4"
       >
-        <Kpi label="Active students" {...KPIS.activeStudents} />
+        <Kpi label="Active students" icon={UsersIcon} iconTone="brand" {...KPIS.activeStudents} />
         {isTeacher && (
-          <Kpi label="Fees overdue" {...KPIS.feesOverdue} tone="danger" />
+          <Kpi label="Fees overdue" icon={AlertCircleIcon} iconTone="danger" {...KPIS.feesOverdue} tone="danger" />
         )}
-        <Kpi label="Attendance today" {...KPIS.attendance} tone="ok" />
+        <Kpi label="Attendance today" icon={ClipboardCheckIcon} iconTone="ok" {...KPIS.attendance} tone="ok" />
         {isTeacher && (
-          <Kpi label="Pending approvals" {...KPIS.pending} tone="warn" />
+          <Kpi label="Pending approvals" icon={UserCheckIcon} iconTone="warn" {...KPIS.pending} tone="warn" />
         )}
       </section>
 

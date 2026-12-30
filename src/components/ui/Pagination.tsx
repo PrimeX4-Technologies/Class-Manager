@@ -1,6 +1,5 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Dropdown } from "./Dropdown";
 
@@ -50,7 +49,7 @@ function Btn({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "flex size-9 items-center justify-center rounded-lg border border-line text-[13px] font-semibold disabled:opacity-40",
+        "flex h-9 min-w-9 items-center justify-center px-2 rounded-lg border border-line text-[13px] font-semibold disabled:opacity-40",
         active
           ? "border-brand bg-brand text-white"
           : "bg-surface text-ink hover:bg-hover",
@@ -96,7 +95,7 @@ export function Pagination({
           disabled={current === 1}
           onClick={() => onPage(current - 1)}
         >
-          <ChevronLeft size={16} aria-hidden />
+          Previous
         </Btn>
         {pageList(current, pages).map((n, i) =>
           n === "…" ? (
@@ -119,7 +118,7 @@ export function Pagination({
           disabled={current === pages}
           onClick={() => onPage(current + 1)}
         >
-          <ChevronRight size={16} aria-hidden />
+          Next
         </Btn>
       </div>
     </div>

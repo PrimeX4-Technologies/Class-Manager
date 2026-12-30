@@ -3,7 +3,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Ban, Check, Clock } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
@@ -109,7 +108,6 @@ export function StudentProfile({
 }) {
   const embedded = !!onClose;
   const { session } = useAuth();
-  const router = useRouter();
   const qc = useQueryClient();
   const [acting, setActing] = useState<StudentAction | null>(null);
   const query = useQuery({
@@ -168,34 +166,37 @@ export function StudentProfile({
   return (
     <div className="space-y-4">
       {back}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-bold">{s.name}</h2>
+      <div className="space-y-4">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+            <h2 className="w-full text-xl font-bold sm:w-auto">{s.name}</h2>
             <span className="rounded bg-neutral-soft px-2 py-0.5 text-xs font-semibold text-neutral">
               {s.id}
             </span>
             <EnrollmentPill status={s.enrollment} />
             <FeePill s={s} />
           </div>
-          <p className="text-[13px] text-muted">
-            Guardian: {s.guardianName} ({s.guardianPhone})
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-muted">
+            <span>Guardian: {s.guardianName}</span>
+            <span>{s.guardianPhone}</span>
             {s.phoneVerified && (
-              <span className="ml-2 font-semibold text-ok">✓ Verified</span>
+              <span className="font-semibold text-ok">✓ Verified</span>
             )}
           </p>
         </div>
         {isTeacher && s.enrollment === "pending" && (
-          <Button
-            variant="primary"
-            disabled={approve.isPending}
-            onClick={() => approve.mutate()}
-          >
-            Approve student
-          </Button>
+          <div className="flex sm:justify-end">
+            <Button
+              variant="primary"
+              disabled={approve.isPending}
+              onClick={() => approve.mutate()}
+            >
+              Approve student
+            </Button>
+          </div>
         )}
         {isTeacher && s.enrollment !== "pending" && (
-          <div className="flex gap-2">
+          <div className="flex gap-2 sm:justify-end">
             <Button
               disabled={s.feeStatus !== "overdue" || suspended}
               title={s.feeStatus !== "overdue" ? "No overdue fee" : undefined}
@@ -221,11 +222,7 @@ export function StudentProfile({
       <Card>
         <CardHeader title="Student details" />
         <StudentDetailsList s={s} />
-        <StudentAdminActions
-          s={s}
-          hideSuspend
-          onDeleted={onClose ?? (() => router.replace("/students"))}
-        />
+        <StudentAdminActions s={s} hideSuspend />
       </Card>
 
       <div

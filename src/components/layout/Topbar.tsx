@@ -28,13 +28,24 @@ export function Topbar() {
           <BookOpen size={16} aria-hidden />
         </span>
       )}
+      <span aria-hidden className="hidden text-[13px] text-muted md:inline">
+        Class Manager /
+      </span>
       <h1 className="text-base font-bold md:text-lg">{titleFor(path)}</h1>
       {attendance && (
-        <Link href="/messages" className={buttonClass("primary", "sm", "ml-auto md:hidden")}>
+        <Link
+          href="/messages"
+          className={buttonClass("primary", "sm", "ml-auto md:hidden")}
+        >
           <MessageSquare size={14} aria-hidden /> Send alerts
         </Link>
       )}
-      <div className={cn("ml-auto flex items-center gap-2", attendance && "max-md:hidden")}>
+      <div
+        className={cn(
+          "ml-auto flex items-center gap-2",
+          attendance && "max-md:hidden",
+        )}
+      >
         <label className="hidden min-h-9 w-72 items-center gap-2 rounded-lg border border-line px-3 text-muted lg:flex">
           <Search size={15} aria-hidden />
           <span className="sr-only">Search</span>

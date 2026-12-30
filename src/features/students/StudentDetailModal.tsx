@@ -42,7 +42,7 @@ function Flow({ initial, onClose }: { initial: Student; onClose: () => void }) {
       <ModalBody>
         <div className="-mx-4 -my-2">
           <StudentDetailsList s={s} />
-          <StudentAdminActions s={s} onDeleted={onClose} />
+          <StudentAdminActions s={s} />
         </div>
       </ModalBody>
       <ModalFooter>

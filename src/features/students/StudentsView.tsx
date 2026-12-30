@@ -1,25 +1,45 @@
 "use client";
 
+import { CURRENT_MONTH } from "@/lib/dates";
+import { formatDate } from "@/lib/format";
+import {
+  AlertCircle as AlertCircleIcon,
+  Hourglass as HourglassIcon,
+  ShieldCheck as ShieldCheckIcon,
+  Users as UsersIcon,
+  type LucideIcon,
+} from "lucide-react";
+import { KpiLabel } from "@/components/ui/KpiLabel";
 import {
   keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Eye, Search, UserPlus } from "lucide-react";
+import {
+  Ban,
+  CircleCheck,
+  Clock,
+  Eye,
+  RotateCcw,
+  Trash2,
+  Search,
+  UserPlus,
+} from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import {
-  Modal,
-  ModalBody,
-  ModalHeader,
-} from "@/components/ui/Modal";
+import { Modal, ModalBody, ModalHeader } from "@/components/ui/Modal";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { inputClass } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { approveStudent, listStudents } from "@/lib/api/students";
+import {
+  approveStudent,
+  deleteStudent,
+  listStudents,
+} from "@/lib/api/students";
+import { confirm } from "@/lib/confirm";
 import type { Student } from "@/types";
 import { useClassOptions } from "@/features/classes/useClasses";
 import { AddStudentModal } from "./AddStudentModal";
@@ -39,22 +59,34 @@ const SIZES = [8, 16, 32];
 
 function Kpi({
   label,
+  icon,
+  iconTone,
   value,
   tone,
+  note,
+  noteTone = "text-muted",
 }: {
   label: string;
+  icon?: LucideIcon;
+  iconTone?: "brand" | "ok" | "warn" | "danger";
   value: number | undefined;
   tone?: string;
+  note?: string;
+  noteTone?: string;
 }) {
   return (
-    <Card className="p-3.5">
-      <div className="text-xs font-semibold text-muted">{label}</div>
-      <div className={`mt-1 text-2xl font-bold tracking-tight ${tone ?? ""}`}>
+    <Card className="p-4">
+      <KpiLabel label={label} icon={icon} tone={iconTone} />
+      <div className={`mt-2 text-3xl font-bold tracking-tight`}>
         {value ?? "–"}
       </div>
+      {note && <div className={`mt-1 text-xs ${noteTone}`}>{note}</div>}
     </Card>
   );
 }
+
+/** "2026-12" -> "Dec 2026" */
+const formatShortMonth = (ym: string) => formatDate(`${ym}-01`).slice(2);
 
 function Skeleton() {
   return (
@@ -112,6 +144,30 @@ export function StudentsView() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["students"] }),
   });
 
+  const remove = useMutation({
+    meta: { success: "Student deleted." },
+    mutationFn: deleteStudent,
+    onSuccess: () => {
+      for (const key of [
+        "students",
+        "fees",
+        "classes",
+        "messages",
+        "attendance",
+      ])
+        qc.invalidateQueries({ queryKey: [key] });
+    },
+  });
+
+  async function onDelete(s: Student) {
+    const ok = await confirm({
+      title: "Delete student?",
+      text: `${s.name} and their records will be permanently deleted. This cannot be undone.`,
+      action: "Delete",
+    });
+    if (ok) remove.mutate(s.id);
+  }
+
   const data = query.data;
   const items = data?.items ?? [];
   const filtered = q !== "" || cls !== "all" || status !== "all";
@@ -141,13 +197,20 @@ export function StudentsView() {
             size="sm"
             variant={s.enrollment === "suspended" ? "secondary" : "danger"}
             aria-label={`${s.enrollment === "suspended" ? "Reactivate" : "Suspend"} ${s.name}`}
+            title={s.enrollment === "suspended" ? "Reactivate" : "Suspend"}
+            className="!w-8 !px-0"
             onClick={() => setActing({ kind: "suspend", student: s })}
           >
-            {s.enrollment === "suspended" ? "Reactivate" : "Suspend"}
+            {s.enrollment === "suspended" ? (
+              <RotateCcw size={15} aria-hidden />
+            ) : (
+              <Ban size={15} aria-hidden />
+            )}
           </Button>
           <Button
             size="sm"
             aria-label={`Extend grace for ${s.name}`}
+            className="!w-8 !px-0"
             // Grace only applies to an overdue fee on an active student.
             disabled={s.feeStatus !== "overdue" || s.enrollment !== "active"}
             title={
@@ -155,17 +218,32 @@ export function StudentsView() {
             }
             onClick={() => setActing({ kind: "extend", student: s })}
           >
-            Extend
+            <Clock size={15} aria-hidden />
           </Button>
         </>
+      )}
+      {isTeacher && (
+        <Button
+          size="sm"
+          variant="danger"
+          aria-label={`Delete ${s.name}`}
+          title="Delete"
+          className="!w-8 !px-0"
+          disabled={remove.isPending}
+          onClick={() => onDelete(s)}
+        >
+          <Trash2 size={15} aria-hidden />
+        </Button>
       )}
       <Button
         size="sm"
         variant="soft"
         aria-label={`View ${s.name}`}
+        title="View"
+        className="!w-8 !px-0"
         onClick={() => setViewing(s.id)}
       >
-        <Eye size={14} aria-hidden /> View
+        <Eye size={15} aria-hidden />
       </Button>
     </>
   );
@@ -173,15 +251,19 @@ export function StudentsView() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-muted">
-          Manage enrolments, student records and monthly fees.
-        </p>
+        <div>
+          <h2 className="text-2xl font-bold">Students Management</h2>
+          <p className="text-[13px] text-muted">
+            Manage enrolments, guardian contacts, QR cards and monthly fee
+            statuses
+          </p>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={() => setQrSheet(true)}>
             <QrCode size={15} aria-hidden /> QR cards
           </Button>
           <Button variant="primary" onClick={() => setAdding(true)}>
-            <UserPlus size={15} aria-hidden /> Add student
+            <UserPlus size={15} aria-hidden /> Add Student
           </Button>
         </div>
       </div>
@@ -190,17 +272,40 @@ export function StudentsView() {
         aria-label="Summary"
         className="grid grid-cols-2 gap-3 lg:grid-cols-4"
       >
-        <Kpi label="Total students" value={data?.counts.total} />
-        <Kpi label="Active" value={data?.counts.active} />
+        <Kpi
+          label="Total students"
+          note={`Across ${classOptions.length} classes`}
+          icon={UsersIcon}
+          iconTone="brand"
+          value={data?.counts.total}
+        />
+        <Kpi
+          label="Active"
+          note={
+            data?.counts.total
+              ? `${Math.round((data.counts.active / data.counts.total) * 100)}% of enrolled`
+              : undefined
+          }
+          noteTone="text-ok"
+          icon={ShieldCheckIcon}
+          iconTone="ok"
+          value={data?.counts.active}
+        />
         <Kpi
           label="Pending approval"
+          note="Needs teacher review"
+          noteTone="text-warn"
+          icon={HourglassIcon}
+          iconTone="warn"
           value={data?.counts.pending}
-          tone="text-warn"
         />
         <Kpi
           label="Overdue fees"
+          note="Past the due date"
+          noteTone="text-danger"
+          icon={AlertCircleIcon}
+          iconTone="danger"
           value={data?.counts.overdue}
-          tone="text-danger"
         />
       </section>
 
@@ -220,7 +325,7 @@ export function StudentsView() {
                 setQ(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search name, ID or phone"
+              placeholder="Search name, ID or guardian phone..."
               className={`${inputClass} pl-9`}
             />
           </label>
@@ -241,7 +346,7 @@ export function StudentsView() {
             />
             <span>entries</span>
           </div>
-          <div className="grid w-full grid-cols-2 gap-2 sm:ml-auto sm:flex sm:w-auto">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
             <Dropdown
               id="f-class"
               aria-label="Filter by class"
@@ -265,6 +370,9 @@ export function StudentsView() {
               options={STATUS_FILTER}
             />
           </div>
+          <span className="rounded-lg border border-line px-3 py-2 text-[13px] font-semibold sm:ml-auto">
+            Fees: {formatShortMonth(CURRENT_MONTH)}
+          </span>
         </div>
 
         {query.isPending ? (
@@ -303,20 +411,20 @@ export function StudentsView() {
             <div className="hidden overflow-x-auto min-[1440px]:block">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b border-line bg-hover text-left text-xs font-semibold text-muted">
+                  <tr className="border-b border-line bg-hover text-left text-[11px] font-semibold uppercase tracking-wide text-muted">
                     {[
-                      "Student",
+                      "Student name",
                       "Guardian phone",
                       "Class",
-                      "Enrolment",
-                      "Fees",
+                      "Enrolment status",
+                      "Fee status",
                       "Access",
                       "Action",
                     ].map((h) => (
                       <th
                         key={h}
                         scope="col"
-                        className="px-2.5 py-2 font-semibold last:text-right"
+                        className="px-2.5 py-3 font-semibold last:text-right"
                       >
                         {h}
                       </th>
@@ -331,37 +439,37 @@ export function StudentsView() {
                       key={s.id}
                       className="border-b border-line last:border-b-0 hover:bg-hover"
                     >
-                      <td className="min-w-36 px-2.5 py-2.5">
+                      <td className="min-w-36 px-2.5 py-3.5">
                         <button
                           type="button"
                           onClick={() => setViewing(s.id)}
-                                                    className="text-left text-[13px] font-semibold hover:underline"
+                          className="text-left text-[13px] font-semibold hover:underline"
                         >
                           {s.name}
                         </button>
                         <div className="text-xs text-muted">{s.id}</div>
                       </td>
-                      <td className="whitespace-nowrap px-2.5 py-2.5 text-[13px]">
+                      <td className="whitespace-nowrap px-2.5 py-3.5 text-[13px]">
                         {s.guardianPhone}
                         {s.phoneVerified && (
-                          <div className="text-xs font-semibold text-ok">
-                            ✓ Verified
+                          <div className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-ok">
+                            <CircleCheck size={13} aria-hidden /> Verified
                           </div>
                         )}
                       </td>
-                      <td className="px-2.5 py-2.5 text-[13px]">
+                      <td className="px-2.5 py-3.5 text-[13px]">
                         {s.className}
                       </td>
-                      <td className="px-2.5 py-2.5">
+                      <td className="px-2.5 py-3.5">
                         <EnrollmentPill status={s.enrollment} />
                       </td>
-                      <td className="px-2.5 py-2.5">
+                      <td className="px-2.5 py-3.5">
                         <FeePill s={s} />
                       </td>
-                      <td className="px-2.5 py-2.5">
+                      <td className="px-2.5 py-3.5">
                         <AccessPill s={s} />
                       </td>
-                      <td className="px-2.5 py-2.5 text-right">
+                      <td className="px-2.5 py-3.5 text-right">
                         <div className="flex items-center justify-end gap-1">
                           {action(s)}
                         </div>
@@ -379,27 +487,28 @@ export function StudentsView() {
               {items.map((s) => (
                 <li
                   key={s.id}
-                  className="space-y-2 border-b border-line px-4 py-3 last:border-b-0"
+                  className="space-y-3 border-b border-line px-4 py-4 last:border-b-0"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <button
-                          type="button"
+                      type="button"
                       onClick={() => setViewing(s.id)}
-                                            className="text-left min-w-0"
+                      className="flex min-w-0 flex-col gap-1.5 text-left"
                     >
                       <div className="text-left break-words text-[14px] font-semibold">
                         {s.name}
                       </div>
-                      <div className="text-left text-xs text-muted">
-                        {s.id} · {s.className}
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+                        <span>{s.id}</span>
+                        <span>{s.className}</span>
                       </div>
                     </button>
                   </div>
-                  <div className="text-[13px] text-muted">
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-muted">
                     {s.guardianPhone}
                     {s.phoneVerified && (
-                      <span className="ml-1.5 text-xs font-semibold text-ok">
-                        ✓ Verified
+                      <span className="flex items-center gap-1 text-xs font-semibold text-ok">
+                        <CircleCheck size={13} aria-hidden /> Verified
                       </span>
                     )}
                   </div>
