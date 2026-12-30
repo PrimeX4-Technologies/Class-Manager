@@ -10,16 +10,17 @@ import { Eye, Search, UserPlus } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import {
-  Modal,
-  ModalBody,
-  ModalHeader,
-} from "@/components/ui/Modal";
+import { Modal, ModalBody, ModalHeader } from "@/components/ui/Modal";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { inputClass } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { approveStudent, listStudents } from "@/lib/api/students";
+import {
+  approveStudent,
+  deleteStudent,
+  listStudents,
+} from "@/lib/api/students";
+import { confirm } from "@/lib/confirm";
 import type { Student } from "@/types";
 import { useClassOptions } from "@/features/classes/useClasses";
 import { AddStudentModal } from "./AddStudentModal";
@@ -112,6 +113,30 @@ export function StudentsView() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["students"] }),
   });
 
+  const remove = useMutation({
+    meta: { success: "Student deleted." },
+    mutationFn: deleteStudent,
+    onSuccess: () => {
+      for (const key of [
+        "students",
+        "fees",
+        "classes",
+        "messages",
+        "attendance",
+      ])
+        qc.invalidateQueries({ queryKey: [key] });
+    },
+  });
+
+  async function onDelete(s: Student) {
+    const ok = await confirm({
+      title: "Delete student?",
+      text: `${s.name} and their records will be permanently deleted. This cannot be undone.`,
+      action: "Delete",
+    });
+    if (ok) remove.mutate(s.id);
+  }
+
   const data = query.data;
   const items = data?.items ?? [];
   const filtered = q !== "" || cls !== "all" || status !== "all";
@@ -158,6 +183,17 @@ export function StudentsView() {
             Extend
           </Button>
         </>
+      )}
+      {isTeacher && (
+        <Button
+          size="sm"
+          variant="danger"
+          aria-label={`Delete ${s.name}`}
+          disabled={remove.isPending}
+          onClick={() => onDelete(s)}
+        >
+          Delete
+        </Button>
       )}
       <Button
         size="sm"
@@ -335,7 +371,7 @@ export function StudentsView() {
                         <button
                           type="button"
                           onClick={() => setViewing(s.id)}
-                                                    className="text-left text-[13px] font-semibold hover:underline"
+                          className="text-left text-[13px] font-semibold hover:underline"
                         >
                           {s.name}
                         </button>
@@ -362,7 +398,7 @@ export function StudentsView() {
                         <AccessPill s={s} />
                       </td>
                       <td className="px-2.5 py-2.5 text-right">
-                        <div className="flex items-center justify-end gap-1">
+                        <div className="ml-auto grid w-44 grid-cols-2 gap-1">
                           {action(s)}
                         </div>
                       </td>
@@ -379,26 +415,27 @@ export function StudentsView() {
               {items.map((s) => (
                 <li
                   key={s.id}
-                  className="space-y-2 border-b border-line px-4 py-3 last:border-b-0"
+                  className="space-y-3 border-b border-line px-4 py-4 last:border-b-0"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <button
-                          type="button"
+                      type="button"
                       onClick={() => setViewing(s.id)}
-                                            className="text-left min-w-0"
+                      className="flex min-w-0 flex-col gap-1.5 text-left"
                     >
                       <div className="text-left break-words text-[14px] font-semibold">
                         {s.name}
                       </div>
-                      <div className="text-left text-xs text-muted">
-                        {s.id} · {s.className}
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+                        <span>{s.id}</span>
+                        <span>{s.className}</span>
                       </div>
                     </button>
                   </div>
-                  <div className="text-[13px] text-muted">
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-muted">
                     {s.guardianPhone}
                     {s.phoneVerified && (
-                      <span className="ml-1.5 text-xs font-semibold text-ok">
+                      <span className="text-xs font-semibold text-ok">
                         ✓ Verified
                       </span>
                     )}
