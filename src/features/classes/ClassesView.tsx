@@ -70,9 +70,12 @@ export function ClassesView() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-muted">
-          Schedules, monthly fees and grace periods for every class.
-        </p>
+        <div>
+          <h2 className="text-2xl font-bold">Classes</h2>
+          <p className="text-[13px] text-muted">
+            Schedules, monthly fees and grace periods for every class.
+          </p>
+        </div>
         {isTeacher && (
           <Button variant="primary" onClick={() => setForm({ open: true })}>
             <Plus size={15} aria-hidden /> Add class

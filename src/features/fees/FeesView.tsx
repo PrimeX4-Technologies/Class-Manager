@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  AlertTriangle as AlertTriangleIcon,
+  Banknote as BanknoteIcon,
+  FileText as FileTextIcon,
+  Wallet as WalletIcon,
+  type LucideIcon,
+} from "lucide-react";
+import { KpiLabel } from "@/components/ui/KpiLabel";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Plus, Search, X } from "lucide-react";
 import { useDeferredValue, useState } from "react";
@@ -46,16 +54,20 @@ type ModalState =
 
 function Kpi({
   label,
+  icon,
+  iconTone,
   value,
   tone,
 }: {
   label: string;
+  icon?: LucideIcon;
+  iconTone?: "brand" | "ok" | "warn" | "danger";
   value: string | number | undefined;
   tone?: string;
 }) {
   return (
     <Card className="p-3.5">
-      <div className="text-xs font-semibold text-muted">{label}</div>
+      <KpiLabel label={label} icon={icon} tone={iconTone} />
       <div className={cn("mt-1 text-2xl font-bold tracking-tight", tone)}>
         {value ?? "–"}
       </div>
@@ -191,9 +203,14 @@ export function FeesView() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-muted">
-          Monthly dues, bank slips and receipts for {formatMonth(month)}.
-        </p>
+        <div>
+          <h2 className="text-2xl font-bold">
+            Monthly Dues — {formatMonth(month)}
+          </h2>
+          <p className="text-[13px] text-muted">
+            Monthly dues, bank slips and receipts for {formatMonth(month)}.
+          </p>
+        </div>
         {isTeacher && (
           <Button variant="primary" onClick={() => setModal({ type: "pay" })}>
             <Plus size={15} aria-hidden /> Record payment
@@ -207,17 +224,28 @@ export function FeesView() {
       >
         <Kpi
           label="Collected"
+          icon={BanknoteIcon}
+          iconTone="ok"
           value={data && formatRs(data.summary.collected)}
           tone="text-ok"
         />
         <Kpi
           label="Outstanding"
+          icon={WalletIcon}
+          iconTone="danger"
           value={data && formatRs(data.summary.outstanding)}
           tone="text-danger"
         />
-        <Kpi label="Overdue students" value={data?.summary.overdueCount} />
+        <Kpi
+          label="Overdue students"
+          icon={AlertTriangleIcon}
+          iconTone="danger"
+          value={data?.summary.overdueCount}
+        />
         <Kpi
           label="Slips to review"
+          icon={FileTextIcon}
+          iconTone="warn"
           value={data?.summary.slipsToReview}
           tone="text-warn"
         />

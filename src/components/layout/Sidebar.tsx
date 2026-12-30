@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HelpCircle, LogOut } from "lucide-react";
+import { GraduationCap, HelpCircle, LogOut } from "lucide-react";
 import { useSignOut } from "@/features/auth/useSignOut";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/cn";
@@ -38,7 +38,7 @@ export function Sidebar() {
     <aside className="sticky top-0 hidden h-dvh flex-col gap-0.5 border-r border-line bg-surface p-3 md:flex">
       <div className="flex items-center gap-2.5 px-2 pb-4 pt-1">
         <span className="flex size-8 items-center justify-center rounded-lg bg-brand font-bold text-white">
-          C
+          <GraduationCap size={17} aria-hidden />
         </span>
         <div className="leading-tight">
           <div className="text-sm font-bold">Class Manager</div>

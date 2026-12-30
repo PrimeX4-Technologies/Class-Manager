@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { GraduationCap, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -35,7 +35,7 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
       <aside className="sticky top-0 hidden h-dvh flex-col gap-0.5 border-r border-line bg-surface p-3 md:flex">
         <div className="flex items-center gap-2.5 px-2 pb-4 pt-1">
           <span className="flex size-8 items-center justify-center rounded-lg bg-brand font-bold text-white">
-            C
+            <GraduationCap size={17} aria-hidden />
           </span>
           <div className="leading-tight">
             <div className="text-sm font-bold">Class Manager</div>
@@ -76,7 +76,7 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
       <div className="min-w-0 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-surface px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-6">
           <span className="flex size-8 items-center justify-center rounded-lg bg-brand font-bold text-white md:hidden">
-            C
+            <GraduationCap size={17} aria-hidden />
           </span>
           <h1 className="text-base font-bold md:text-lg">
             {studentTitleFor(path)}

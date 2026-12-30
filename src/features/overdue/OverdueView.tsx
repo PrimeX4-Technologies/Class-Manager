@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  AlertTriangle as AlertTriangleIcon,
+  Clock as ClockIcon,
+  Lock as LockIcon,
+  Wallet as WalletIcon,
+  type LucideIcon,
+} from "lucide-react";
+import { KpiLabel } from "@/components/ui/KpiLabel";
 import { toast } from "@/lib/toast";
 import {
   keepPreviousData,
@@ -46,18 +54,22 @@ type ModalState = {
 
 function Kpi({
   label,
+  icon,
+  iconTone,
   value,
   note,
   tone,
 }: {
   label: string;
+  icon?: LucideIcon;
+  iconTone?: "brand" | "ok" | "warn" | "danger";
   value: string | number | undefined;
   note?: string;
   tone?: string;
 }) {
   return (
     <Card className="p-3.5">
-      <div className="text-xs font-semibold text-muted">{label}</div>
+      <KpiLabel label={label} icon={icon} tone={iconTone} />
       <div className={cn("mt-1 text-2xl font-bold tracking-tight", tone)}>
         {value ?? "–"}
       </div>
@@ -227,10 +239,13 @@ export function OverdueView() {
 
   return (
     <div className="space-y-4">
-      <p className="text-[13px] text-muted">
-        Students with unpaid fees past the due date. Access locks after each
-        class&rsquo;s grace period.
-      </p>
+      <div>
+        <h2 className="text-2xl font-bold">Overdue Payments</h2>
+        <p className="text-[13px] text-muted">
+          Students with unpaid fees past the due date. Access locks after each
+          class&rsquo;s grace period.
+        </p>
+      </div>
 
       <section
         aria-label="Summary"
@@ -238,22 +253,33 @@ export function OverdueView() {
       >
         <Kpi
           label="Overdue students"
+          icon={AlertTriangleIcon}
+          iconTone="danger"
           value={pending ? undefined : students}
           tone="text-danger"
         />
         {isTeacher && (
           <Kpi
             label="Amount overdue"
+            icon={WalletIcon}
+            iconTone="danger"
             value={pending ? undefined : formatRs(owed)}
             tone="text-danger"
           />
         )}
         <Kpi
           label="In grace period"
+          icon={ClockIcon}
+          iconTone="warn"
           value={pending ? undefined : inGrace}
           tone="text-warn"
         />
-        <Kpi label="Locked" value={pending ? undefined : locked} />
+        <Kpi
+          label="Locked"
+          icon={LockIcon}
+          iconTone="danger"
+          value={pending ? undefined : locked}
+        />
       </section>
 
       <Card className="overflow-hidden">
