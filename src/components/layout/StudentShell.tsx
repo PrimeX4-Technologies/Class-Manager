@@ -78,6 +78,9 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
           <span className="flex size-8 items-center justify-center rounded-lg bg-brand font-bold text-white md:hidden">
             <GraduationCap size={17} aria-hidden />
           </span>
+          <span aria-hidden className="hidden text-[13px] text-muted md:inline">
+            Student portal /
+          </span>
           <h1 className="text-base font-bold md:text-lg">
             {studentTitleFor(path)}
           </h1>
@@ -124,7 +127,7 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
               )}
             >
               <Icon size={18} aria-hidden />
-              <span className="max-w-full truncate">{n.label}</span>
+              <span className="max-w-full truncate">{n.short ?? n.label}</span>
               {on && (
                 <span
                   aria-hidden
