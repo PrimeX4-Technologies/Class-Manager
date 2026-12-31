@@ -21,6 +21,9 @@ export function Topbar() {
     .join("")
     .slice(0, 2);
 
+  // The quiz builder draws its own header with Preview, Save draft and Publish.
+  if (/^\/quizzes\/./.test(path)) return null;
+
   return (
     <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-surface px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-6">
       {attendance && (

@@ -6,7 +6,7 @@ import { GraduationCap, HelpCircle, LogOut } from "lucide-react";
 import { useSignOut } from "@/features/auth/useSignOut";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/cn";
-import { ADMIN_NAV, MAIN_NAV, type NavItem } from "./nav";
+import { ADMIN_NAV, LMS_NAV, MAIN_NAV, type NavItem } from "./nav";
 
 function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = item.icon;
@@ -47,6 +47,14 @@ export function Sidebar() {
       </div>
       <nav aria-label="Main" className="flex flex-col gap-0.5">
         {MAIN_NAV.map((n) => (
+          <NavLink key={n.href} item={n} active={path.startsWith(n.href)} />
+        ))}
+      </nav>
+      <div className="px-2.5 pb-1 pt-4 text-xs font-semibold text-muted">
+        Learning management
+      </div>
+      <nav aria-label="Learning management" className="flex flex-col gap-0.5">
+        {LMS_NAV.map((n) => (
           <NavLink key={n.href} item={n} active={path.startsWith(n.href)} />
         ))}
       </nav>

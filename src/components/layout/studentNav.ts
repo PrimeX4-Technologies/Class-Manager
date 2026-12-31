@@ -1,6 +1,7 @@
 import {
   Banknote,
   ClipboardCheck,
+  FileText,
   LayoutDashboard,
   QrCode,
   type LucideIcon,
@@ -9,6 +10,8 @@ import {
 export interface StudentNavItem {
   href: string;
   label: string;
+  /** Shorter label for the phone tab bar. */
+  short?: string;
   icon: LucideIcon;
   /** Match the path exactly (the home tab would otherwise match every student page). */
   exact?: boolean;
@@ -17,9 +20,15 @@ export interface StudentNavItem {
 /** Add Materials, Quizzes and Marks here as those pages are built (SRS 4.3, 4.4). */
 export const STUDENT_NAV: StudentNavItem[] = [
   { href: "/student", label: "Home", icon: LayoutDashboard, exact: true },
+  { href: "/student/materials", label: "Materials", icon: FileText },
   { href: "/student/fees", label: "Fees", icon: Banknote },
-  { href: "/student/attendance", label: "Attendance", icon: ClipboardCheck },
-  { href: "/student/qr", label: "My QR card", icon: QrCode },
+  {
+    href: "/student/attendance",
+    label: "Attendance",
+    short: "Attend",
+    icon: ClipboardCheck,
+  },
+  { href: "/student/qr", label: "My QR card", short: "QR", icon: QrCode },
 ];
 
 export const studentTitleFor = (path: string) =>
