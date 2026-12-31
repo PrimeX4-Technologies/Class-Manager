@@ -11,7 +11,9 @@ interface ModalProps {
   /** Label for screen readers; the visible title is rendered by ModalHeader. */
   label: string;
   /** "lg" is wider on tablet and desktop, for content with lists. */
-  size?: "md" | "lg";
+  size?: "md" | "lg" | "xl";
+  /** Ignore Esc and backdrop clicks, so a long form is not lost by accident. */
+  locked?: boolean;
 }
 
 /**
@@ -25,6 +27,7 @@ export function Modal({
   children,
   label,
   size = "md",
+  locked,
 }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -46,13 +49,18 @@ export function Modal({
       ref={ref}
       aria-label={label}
       onClose={onClose}
+      onCancel={(e) => locked && e.preventDefault()}
       onMouseDown={(e) => {
-        if (e.target === ref.current) onClose(); // click on the backdrop
+        if (!locked && e.target === ref.current) onClose(); // click on the backdrop
       }}
       className={cn(
         "m-0 mt-auto max-h-[92dvh] w-full max-w-none rounded-t-2xl border border-line bg-surface p-0 text-ink backdrop:bg-black/45",
         "open:flex open:flex-col md:m-auto md:rounded-xl",
-        size === "lg" ? "md:max-w-2xl" : "md:max-w-lg",
+        size === "xl"
+          ? "md:max-w-4xl"
+          : size === "lg"
+            ? "md:max-w-2xl"
+            : "md:max-w-lg",
       )}
     >
       {open && children}
