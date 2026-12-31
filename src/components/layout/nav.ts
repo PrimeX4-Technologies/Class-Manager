@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   Banknote,
   ClipboardCheck,
+  FileText,
   GraduationCap,
   KeyRound,
   LayoutDashboard,
@@ -52,6 +53,16 @@ export const MAIN_NAV: NavItem[] = [
   },
 ];
 
+/** v2.0 pages. Add Quizzes, Marks and Access here as they are built. */
+export const LMS_NAV: NavItem[] = [
+  {
+    href: "/materials",
+    label: "Materials",
+    short: "Materials",
+    icon: FileText,
+  },
+];
+
 export const ADMIN_NAV: NavItem[] = [
   { href: "/users", label: "Users", short: "Users", icon: UserCog },
   {
@@ -64,6 +75,6 @@ export const ADMIN_NAV: NavItem[] = [
 ];
 
 /** Same tabs as the sidebar. The mobile bar scrolls horizontally to reach all of them. */
-export const ALL_NAV = [...MAIN_NAV, ...ADMIN_NAV];
+export const ALL_NAV = [...MAIN_NAV, ...LMS_NAV, ...ADMIN_NAV];
 export const titleFor = (path: string) =>
   ALL_NAV.find((n) => path.startsWith(n.href))?.label ?? "Class Manager";
