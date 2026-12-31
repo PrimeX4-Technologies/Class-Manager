@@ -5,6 +5,7 @@ import {
   FileText,
   GraduationCap,
   KeyRound,
+  ListChecks,
   LayoutDashboard,
   MessageSquare,
   Settings,
@@ -61,6 +62,7 @@ export const LMS_NAV: NavItem[] = [
     short: "Materials",
     icon: FileText,
   },
+  { href: "/quizzes", label: "Quizzes", short: "Quizzes", icon: ListChecks },
 ];
 
 export const ADMIN_NAV: NavItem[] = [
