@@ -9,7 +9,7 @@ const rows = (g.__cmQuizzes ??= [
     title: "Unit 04 Quick Check",
     instructions: "Choose one answer.",
     opensAt: "2026-12-16T16:00",
-    closesAt: "2026-12-18T23:59",
+    closesAt: "2027-01-31T23:59",
     timeLimit: 20,
     attempts: 1,
     status: "published",
