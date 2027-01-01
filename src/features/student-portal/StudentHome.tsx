@@ -11,6 +11,7 @@ import { AccessPill } from "@/features/students/pills";
 import { getClass } from "@/lib/api/classes";
 import { getMyAttendance, getMyFees } from "@/lib/api/me";
 import { getMyMaterials } from "@/lib/api/my-materials";
+import { getMyQuizzes } from "@/lib/api/my-quizzes";
 import {
   CURRENT_MONTH,
   TODAY_ISO,
@@ -158,6 +159,15 @@ function Dashboard({ me }: { me: MyProfile }) {
     staleTime: 0,
   });
   const [done, toggle] = useDone(me.id);
+  const quizzes = useQuery({
+    queryKey: ["me", me.id, "quizzes"],
+    queryFn: () => getMyQuizzes(me.id),
+    retry: false,
+    staleTime: 0,
+  });
+  const due = (quizzes.data?.items ?? []).filter(
+    (q) => q.state === "available" && q.used < q.attempts,
+  );
 
   const sessions = (attendance.data?.items ?? []).filter((s) =>
     s.date.startsWith(CURRENT_MONTH),
@@ -323,10 +333,33 @@ function Dashboard({ me }: { me: MyProfile }) {
 
         <Card>
           <CardHeader title="Quizzes" />
-          <p className="p-6 text-center text-[13px] text-muted">
-            No quizzes yet. They will appear here when your teacher publishes
-            them.
-          </p>
+          {due.length === 0 && (
+            <p className="p-6 text-center text-[13px] text-muted">
+              No quizzes are open now.
+            </p>
+          )}
+          {due.slice(0, 3).map((q) => (
+            <div
+              key={q.id}
+              className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 last:border-b-0"
+            >
+              <div className="min-w-0">
+                <div className="break-words text-[13px] font-semibold">
+                  {q.title}
+                </div>
+                <div className="text-xs text-muted">
+                  {q.questionCount} questions · Due{" "}
+                  {formatDate(q.closesAt.slice(0, 10))}
+                </div>
+              </div>
+              <Link
+                href="/student/quizzes"
+                className={buttonClass("primary", "sm")}
+              >
+                Start
+              </Link>
+            </div>
+          ))}
         </Card>
       </div>
     </>
