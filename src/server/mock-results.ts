@@ -1,12 +1,7 @@
 import { attemptsOf, released } from "@/server/mock-attempts";
 import { db } from "@/server/mock-db";
 import { quizzes } from "@/server/mock-quizzes";
-import type {
-  MarkItem,
-  QuizResults,
-  ResultAction,
-  ResultRow,
-} from "@/types/quiz-results";
+import type { MarkItem, QuizResults, ResultAction, ResultRow } from "@/types/quiz-results";
 
 const find = (id: string) => quizzes.list().find((q) => q.id === id);
 
@@ -22,37 +17,13 @@ export function quizResults(quizId: string): QuizResults | null {
     let waiting = false;
     for (const a of done)
       for (const q of quiz.questions)
-        if (
-          q.type === "short" &&
-          !q.answer.trim() &&
-          a.override === undefined &&
-          a.marks[q.id] === undefined
-        ) {
+        if (q.type === "short" && !q.answer.trim() && a.override === undefined && a.marks[q.id] === undefined) {
           waiting = true;
-          queue.push({
-            studentId,
-            name,
-            questionId: q.id,
-            prompt: q.prompt,
-            answer: a.answers[q.id]?.text ?? "",
-            points: q.points,
-          });
+          queue.push({ studentId, name, questionId: q.id, prompt: q.prompt, answer: a.answers[q.id]?.text ?? "", points: q.points });
         }
-    const total = (a: (typeof done)[number]) =>
-      a.override ?? a.score + Object.values(a.marks).reduce((n, m) => n + m, 0);
+    const total = (a: (typeof done)[number]) => a.override ?? a.score + Object.values(a.marks).reduce((n, m) => n + m, 0);
     const best = done.reduce((x, y) => (total(y) > total(x) ? y : x)); // best attempt counts
-    rows.push({
-      studentId,
-      name,
-      score: total(best),
-      seconds: best.took,
-      used: done.length,
-      status: waiting
-        ? "pending"
-        : best.override !== undefined
-          ? "overridden"
-          : "marked",
-    });
+    rows.push({ studentId, name, score: total(best), seconds: best.took, submittedOn: best.submittedOn!, used: done.length, status: waiting ? "pending" : best.override !== undefined ? "overridden" : "marked" });
   }
   return {
     max: quiz.questions.reduce((n, q) => n + q.points, 0),
@@ -73,20 +44,13 @@ export function applyResult(quizId: string, body: ResultAction): string | null {
     else released.delete(quizId);
     return null;
   }
-  const done = (
-    attemptsOf(quizId).find(([s]) => s === body.studentId)?.[1] ?? []
-  ).filter((a) => a.submittedOn);
+  const done = (attemptsOf(quizId).find(([s]) => s === body.studentId)?.[1] ?? []).filter((a) => a.submittedOn);
   if (!done.length) return "not_found";
-  const valid = (max: number) =>
-    Number.isFinite(body.points) && body.points >= 0 && body.points <= max;
+  const valid = (max: number) => Number.isFinite(body.points) && body.points >= 0 && body.points <= max;
   if (body.action === "mark") {
-    const item = now.queue.find(
-      (x) => x.studentId === body.studentId && x.questionId === body.questionId,
-    );
+    const item = now.queue.find((x) => x.studentId === body.studentId && x.questionId === body.questionId);
     if (!item || !valid(item.points)) return "points_invalid";
-    done.find((a) => a.marks[body.questionId] === undefined)!.marks[
-      body.questionId
-    ] = body.points;
+    done.find((a) => a.marks[body.questionId] === undefined)!.marks[body.questionId] = body.points;
   } else {
     if (!body.reason?.trim()) return "reason_required";
     if (!valid(now.max)) return "points_invalid";
