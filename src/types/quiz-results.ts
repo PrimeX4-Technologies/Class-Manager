@@ -3,6 +3,7 @@ export interface ResultRow {
   name: string;
   score: number;
   seconds: number;
+  submittedOn: string;
   used: number;
   status: "marked" | "pending" | "overridden";
 }
