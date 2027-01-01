@@ -122,7 +122,7 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
               href={n.href}
               aria-current={on ? "page" : undefined}
               className={cn(
-                "relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-xs font-semibold text-muted",
+                "relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] font-semibold text-muted",
                 on && "text-brand-dark",
               )}
             >
