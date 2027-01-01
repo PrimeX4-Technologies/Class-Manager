@@ -1,6 +1,7 @@
 import {
   Banknote,
   ClipboardCheck,
+  ClipboardList,
   FileText,
   LayoutDashboard,
   QrCode,
@@ -21,6 +22,7 @@ export interface StudentNavItem {
 export const STUDENT_NAV: StudentNavItem[] = [
   { href: "/student", label: "Home", icon: LayoutDashboard, exact: true },
   { href: "/student/materials", label: "Materials", icon: FileText },
+  { href: "/student/quizzes", label: "Quizzes", icon: ClipboardList },
   { href: "/student/fees", label: "Fees", icon: Banknote },
   {
     href: "/student/attendance",
