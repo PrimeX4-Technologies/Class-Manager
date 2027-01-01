@@ -11,15 +11,16 @@ import { Modal } from "@/components/ui/Modal";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { listQuizzes } from "@/lib/api/quizzes";
-import { TODAY_ISO } from "@/lib/dates";
 import { formatDate } from "@/lib/format";
+import { quizNow } from "@/lib/quiz-time";
 import type { Quiz } from "@/types/quizzes";
 import { QuizEditor } from "./QuizEditor";
+import { QuizResults } from "./QuizResults";
 
 const statusOf = (q: Quiz) =>
   q.status === "draft"
     ? "draft"
-    : q.closesAt.slice(0, 10) < TODAY_ISO
+    : q.closesAt < quizNow()
       ? "closed"
       : "published";
 const TONE = { draft: "warn", published: "ok", closed: "neutral" } as const;
@@ -30,6 +31,7 @@ export function QuizzesView() {
   const query = useQuery({ queryKey: ["quizzes"], queryFn: listQuizzes });
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("all");
+  const [results, setResults] = useState<Quiz | null>(null);
   const [editing, setEditing] = useState<{ quiz?: Quiz } | null>(null);
   const items = query.data?.items ?? [];
   const rows = items.filter(
@@ -42,6 +44,9 @@ export function QuizzesView() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
+          <p className="text-xs font-semibold uppercase text-brand-dark">
+            Teacher workspace
+          </p>
           <h2 className="text-2xl font-bold">Quizzes</h2>
           <p className="text-[13px] text-muted">
             Create quizzes, set due dates and review submissions.
@@ -133,6 +138,16 @@ export function QuizzesView() {
                 <StatusPill tone={TONE[statusOf(x)]}>
                   {LABEL[statusOf(x)]}
                 </StatusPill>
+                {teacher && x.status === "published" && (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    className="w-full sm:w-auto"
+                    onClick={() => setResults(x)}
+                  >
+                    Results ({x.submitted})
+                  </Button>
+                )}
                 {teacher && (
                   <Button
                     size="sm"
@@ -148,6 +163,16 @@ export function QuizzesView() {
         )}
       </Card>
 
+      <Modal
+        open={!!results}
+        onClose={() => setResults(null)}
+        label="Quiz results"
+        size="xl"
+      >
+        {results && (
+          <QuizResults quiz={results} onClose={() => setResults(null)} />
+        )}
+      </Modal>
       <Modal
         open={!!editing}
         onClose={() => setEditing(null)}

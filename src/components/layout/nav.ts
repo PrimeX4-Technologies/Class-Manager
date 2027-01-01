@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   AlertTriangle,
   Banknote,
   ClipboardCheck,
@@ -63,6 +64,7 @@ export const LMS_NAV: NavItem[] = [
     icon: FileText,
   },
   { href: "/quizzes", label: "Quizzes", short: "Quizzes", icon: ListChecks },
+  { href: "/marks", label: "Marks", short: "Marks", icon: BarChart3 },
 ];
 
 export const ADMIN_NAV: NavItem[] = [
